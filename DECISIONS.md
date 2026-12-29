@@ -1,0 +1,85 @@
+# Decisions
+
+The main technical choices for the first slice.
+
+**Status: approved on 2026-12-29.**
+
+## 1. Build it as one Next.js app in TypeScript
+
+- **Choice:** One Next.js project holds the pages now and can hold the private server code later. TypeScript checks for mismatched data before the site runs.
+- **Why:** The next version needs a server, to share an event between phones and to keep and delete exact locations safely. Next.js lets us add that without starting over.
+- **Alternatives:** A plain HTML and JavaScript site, which is simpler but has no server. A native phone app, which has better location access but makes friends install something before they can join.
+- **What we give up:** More setup and more updates to keep up with than a plain site.
+- **What would change our mind:** If people needed background location or push notifications, a native app would make more sense.
+
+## 2. Use a fixed list of meeting spots, not the point in the middle of the map
+
+- **Choice:** Compare 15 named neighborhoods and pick the fairest.
+- **Why:** The geographic middle of a group can land in the East River or far from a subway. A named neighborhood is somewhere people can actually meet, and we can explain why it won.
+- **Alternatives:** The geographic middle, or a grid of hundreds of points across the city.
+- **What we give up:** Precision. The best spot might be between two neighborhoods, or in one we left out.
+- **What would change our mind:** Pilot groups often saying the pick is close but not quite right, or many people starting outside these 15 neighborhoods.
+
+## 3. Define "fair" as the shortest longest trip
+
+- **Choice:** Find the spot where the longest trip is as short as possible. Among spots within 5 minutes of that (or half a mile, for distance only), pick the smallest gap between the longest and shortest trips. Break ties by lowest total distance.
+- **Why:** The problem we are solving is that one person always gets the bad trip. This rule protects that person first.
+- **Alternatives:** The lowest average or total travel time. That is more efficient for the group, but it can leave one person with a very long trip.
+- **What we give up:** Some efficiency. The gap step can pick a spot that is slower for everyone. For example, trips of 33 and 34 minutes beat trips of 20 and 30, because the gap is smaller and the longest trip is still within 5 minutes. Someone walking a long way can also pull the spot strongly toward them.
+- **What would change our mind:** Groups rejecting results because an alternative was quicker for everyone. We could then shrink the 5-minute allowance, or never pick a spot that is slower for every person.
+
+## 4. Use a sample travel table, not live routes
+
+- **Choice:** Write believable subway, car and walking times and distances into the project, labeled as sample data.
+- **Why:** It lets us test the flow and the fairness rule with no cost, no keys and repeatable results.
+- **Alternatives:** Live routes from a service such as Google Maps, or estimating from straight-line distance alone. Straight lines miss rivers and subway routes.
+- **What we give up:** Accuracy. The table knows nothing about traffic, delays or time of day, so nobody should plan a real trip with it.
+- **What would change our mind:** Nothing for this slice. Live routes become necessary before real groups use the site.
+
+## 5. Keep the event in one browser tab, with no database
+
+- **Choice:** Store the sample event in the browser tab. It survives a page refresh and disappears when the tab is closed.
+- **Why:** This slice tests whether the flow makes sense, and one person can test that alone.
+- **Alternatives:** Add a shared database now, so the link works for real.
+- **What we give up:** The share link doesn't work for other people, and switching between organizer and friend views is a simulation. This slice does not prove the privacy design.
+- **What would change our mind:** Being ready to test with a real group. At that point we need a database, automatic deletion, and the calculation moved to the server.
+
+## 6. Keep the fairness rule separate from the screens
+
+- **Choice:** Put the rule in its own piece of code with automated tests.
+- **Why:** It is the heart of the product, so we should be able to test it without clicking through the site. It can also move to the server later unchanged.
+- **Alternatives:** Write it inside the results screen, which is slightly quicker at first.
+- **What we give up:** A little extra structure.
+- **What would change our mind:** Very little. This is cheap now and expensive to fix later.
+
+## 7. Show rounded trip details to the group
+
+- **Choice:** Show times to the nearest 5 minutes and distances to the nearest half mile. The calculation still uses the unrounded numbers.
+- **Why:** Rounded numbers are easier to scan, and they don't suggest a precision that travel estimates don't have.
+- **Alternatives:** Show exact numbers.
+- **What we give up:** Some precision on screen. Two trips can look equal when they differ by a few minutes.
+- **What would change our mind:** Testers not trusting rounded numbers.
+
+## 8. Host it on Vercel
+
+- **Choice:** Vercel builds the site from GitHub. The repository names Next.js as the framework, so the build doesn't depend on a dashboard setting.
+- **Why:** Every pushed branch gets its own web address, which is the easiest way to try it on a phone before it reaches `main`.
+- **Alternatives:** Netlify or Cloudflare, which can also host Next.js, or running our own server.
+- **What we give up:** Some independence. The more Vercel-only features we use, the harder it is to move.
+- **What would change our mind:** Cost at higher traffic, or needing something Vercel doesn't support.
+
+## 9. Let friends see each other's neighborhoods
+
+- **Choice:** Everyone in an event can see which neighborhood each person is starting from. Anyone can pick a neighborhood from the list instead of sharing their phone's location.
+- **Why:** The group already knows each other, and seeing the starting points makes the result easier to trust. The list gives a choice to anyone who doesn't want to share an exact location.
+- **Alternatives:** Hide every starting point, which was the first plan.
+- **What we give up:** Some privacy. Someone who joins through a forwarded link would see the neighborhoods too.
+- **What would change our mind:** Groups that include people who don't know each other well, or testers hesitating before they join.
+
+## 10. Keep the sample group after a result, for testing only
+
+- **Choice:** A "Change sample group" button, labeled as a testing tool, reopens the group so you can recalculate.
+- **Why:** Comparing different groups is the point of this slice, and re-entering everyone each time would be slow.
+- **Alternatives:** Start a new event for every test.
+- **What we give up:** The slice does not behave exactly like the real product, where locations are deleted and the event locks after the calculation.
+- **What would change our mind:** Adding real locations. The button has to go before then.

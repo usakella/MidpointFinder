@@ -1,13 +1,18 @@
+import { NEIGHBORHOODS } from "./neighborhoods.ts";
+
 /**
  * The monthly spending stop. Every Google lookup is counted here BEFORE it is
  * made. When the month's free allowance is used up, or the counter can't be
  * reached, the answer is no and Google is never called.
  */
 
-/** One lookup is one person's trip to one meeting spot. */
-export const LOOKUPS_PER_PERSON = 15;
-/** 330 people. Google's smallest free allowance we use is 5,000 lookups (cars in traffic). */
-export const MONTHLY_LOOKUPS = 330 * LOOKUPS_PER_PERSON;
+/** One lookup per meeting spot, except the person's own neighborhood, which needs none. */
+export const LOOKUPS_PER_PERSON = NEIGHBORHOODS.length - 1;
+/**
+ * Google's smallest free allowance we use is 5,000 lookups (cars in traffic).
+ * This number is fixed on purpose: adding neighborhoods means fewer people, never a bill.
+ */
+export const MONTHLY_LOOKUPS = 4950;
 
 export const LIMIT_MESSAGE =
   "We've reached this month's limit for calculating midpoints. Please try again next month.";

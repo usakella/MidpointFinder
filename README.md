@@ -20,6 +20,8 @@ Then open http://localhost:3000.
 
 `npm test` checks the fairness rule, the monthly limit and the sample data.
 
+`npm run eval` scores the fairness rule and sample travel times against real people's answers. See [evals/RESULTS.md](evals/RESULTS.md).
+
 ## Settings for real travel times
 
 These go in Vercel under Settings, then Environment Variables. Never put them in the code.

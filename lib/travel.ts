@@ -12,21 +12,22 @@ export type Trip = { minutes: number; miles: number };
 
 /** Each row lists minutes to the neighborhoods that come after it in the list. */
 const SUBWAY_MINUTES: number[][] = [
-  /* Williamsburg      */ [28, 28, 34, 45, 40, 38, 18, 26, 27, 20, 32, 29, 38, 20],
-  /* Downtown Brooklyn */ [30, 32, 42, 38, 36, 25, 24, 20, 21, 14, 28, 33, 30],
-  /* Kips Bay          */ [17, 32, 20, 26, 16, 24, 19, 24, 24, 20, 25, 21],
-  /* Midtown           */ [19, 18, 13, 21, 19, 20, 22, 26, 15, 15, 16],
-  /* Upper West Side   */ [29, 16, 33, 24, 29, 33, 32, 20, 21, 32],
-  /* Upper East Side   */ [26, 23, 31, 25, 30, 29, 28, 29, 22],
-  /* Hell's Kitchen    */ [27, 18, 22, 27, 27, 14, 14, 23],
-  /* East Village      */ [17, 14, 13, 20, 19, 27, 28],
-  /* West Village      */ [13, 18, 18, 11, 19, 27],
-  /* SoHo              */ [14, 14, 16, 23, 28],
-  /* Lower East Side   */ [17, 21, 29, 30],
-  /* FiDi              */ [21, 26, 32],
-  /* Chelsea           */ [15, 24],
-  /* Hudson Yards      */ [22],
-  /* Long Island City  */ [],
+  /* Williamsburg      */ [28, 28, 34, 45, 40, 38, 18, 26, 27, 20, 32, 29, 38, 20, 20],
+  /* Downtown Brooklyn */ [30, 32, 42, 38, 36, 25, 24, 20, 21, 14, 28, 33, 30, 22],
+  /* Kips Bay          */ [17, 32, 20, 26, 16, 24, 19, 24, 24, 20, 25, 21, 10],
+  /* Midtown           */ [19, 18, 13, 21, 19, 20, 22, 26, 15, 15, 16, 14],
+  /* Upper West Side   */ [29, 16, 33, 24, 29, 33, 32, 20, 21, 32, 28],
+  /* Upper East Side   */ [26, 23, 31, 25, 30, 29, 28, 29, 22, 20],
+  /* Hell's Kitchen    */ [27, 18, 22, 27, 27, 14, 14, 23, 22],
+  /* East Village      */ [17, 14, 13, 20, 19, 27, 28, 12],
+  /* West Village      */ [13, 18, 18, 11, 19, 27, 14],
+  /* SoHo              */ [14, 14, 16, 23, 28, 13],
+  /* Lower East Side   */ [17, 21, 29, 30, 18],
+  /* FiDi              */ [21, 26, 32, 18],
+  /* Chelsea           */ [15, 24, 14],
+  /* Hudson Yards      */ [22, 22],
+  /* Long Island City  */ [24],
+  /* Union Square      */ [],
 ];
 
 type Point = { lat: number; lng: number };

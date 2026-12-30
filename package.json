@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "eval": "node evals/run.ts",
     "test": "node --test tests/*.test.ts"
   },
   "dependencies": {

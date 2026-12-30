@@ -14,11 +14,11 @@ The main technical choices for the first slice.
 
 ## 2. Use a fixed list of meeting spots, not the point in the middle of the map
 
-- **Choice:** Compare 15 named neighborhoods and pick the fairest.
+- **Choice:** Compare 16 named neighborhoods and pick the fairest.
 - **Why:** The geographic middle of a group can land in the East River or far from a subway. A named neighborhood is somewhere people can actually meet, and we can explain why it won.
 - **Alternatives:** The geographic middle, or a grid of hundreds of points across the city.
 - **What we give up:** Precision. The best spot might be between two neighborhoods, or in one we left out.
-- **What would change our mind:** Pilot groups often saying the pick is close but not quite right, or many people starting outside these 15 neighborhoods.
+- **What would change our mind:** Pilot groups often saying the pick is close but not quite right, or many people starting outside these 16 neighborhoods.
 
 ## 3. Define "fair" as the shortest longest trip
 
@@ -103,7 +103,7 @@ The main technical choices for the first slice.
 
 ## 13. Stop at 330 people a month so it never costs money
 
-- **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot.
+- **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot besides their own neighborhood. Adding neighborhoods lowers the number of people, never raises the cost.
 - **Why:** Google's free allowance for car trips in traffic is 5,000 a month. Counting every way of travelling against that one number is simple and leaves a margin. If the counter can't be reached, we refuse, so a fault can't lead to a bill.
 - **Alternatives:** Separate limits for each way of travelling, which would allow more people because walking has a larger allowance. Or relying on Google's budget alerts, which we couldn't confirm would stop spending.
 - **What we give up:** Some free capacity, and one busy day could use up the whole month. A failed calculation still counts. The counter only sees this app, so the Google account must not be used for other Maps projects.
@@ -116,3 +116,11 @@ The main technical choices for the first slice.
 - **Alternatives:** Use the time right now, which is wrong for anyone planning ahead.
 - **What we give up:** One more question during setup.
 - **What would change our mind:** Most groups using it to meet right away.
+
+## 15. Judge the fairness rule against real people's choices
+
+- **Choice (2026-12-30):** Keep a set of cases where a person picks the fairer of two spots before seeing the app's answer. Score the current rule and several alternatives on the same cases.
+- **Why:** Automated tests only show that the code follows the rule. They can't show that the rule feels fair.
+- **Alternatives:** Adjust the rule whenever a result feels off, which is quicker but easy to fool ourselves with.
+- **What we give up:** Time spent collecting answers. So far they come from one person, so they describe that person's idea of fair.
+- **How we avoid fooling ourselves:** Some cases are held back and never used to choose a rule. The minutes are fixed, so a miss is about the rule, not the travel data.

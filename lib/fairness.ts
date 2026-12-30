@@ -33,14 +33,14 @@ export function score<Spot>(option: Option<Spot>): Scored<Spot> {
 }
 
 /** If two spots tie on everything, the one listed first wins. */
-export function pickFairest<Spot>(options: Option<Spot>[]): Winner<Spot> {
+export function pickFairest<Spot>(options: Option<Spot>[], allowance = CLOSE_ENOUGH_MINUTES): Winner<Spot> {
   if (options.length === 0) throw new Error("There are no meeting spots to compare.");
   if (options.some((o) => o.trips.length < 2)) throw new Error("At least two people are needed.");
 
   const scored = options.map((o) => score(o));
 
   const best = Math.min(...scored.map((s) => s.longest));
-  const closeEnough = scored.filter((s) => s.longest <= best + CLOSE_ENOUGH_MINUTES);
+  const closeEnough = scored.filter((s) => s.longest <= best + allowance);
   if (closeEnough.length === 1) return { ...closeEnough[0], decidedBy: "longest" };
 
   const smallestGap = Math.min(...closeEnough.map((s) => s.gap));

@@ -1,0 +1,9 @@
+[
+  { "id": "1", "set": "tuning", "a": [15, 25], "b": [28, 29], "pick": "A", "why": "" },
+  { "id": "2", "set": "tuning", "a": [10, 10, 10, 40], "b": [30, 30, 30, 35], "pick": "B", "why": "" },
+  { "id": "3", "set": "tuning", "a": [25, 32], "b": [30, 31], "pick": "B", "why": "" },
+  { "id": "4", "set": "tuning", "a": [20, 35], "b": [41, 41], "pick": "A", "why": "" },
+  { "id": "5", "set": "tuning", "a": [15, 20, 30], "b": [25, 25, 33], "pick": "B", "why": "The inequality in A feels more unjust." },
+  { "id": "5b", "set": "tuning", "a": [15, 20, 30], "b": [25, 25, 35], "pick": "A", "why": "At 35 or more, the extra travel isn't worth the evenness." },
+  { "id": "6", "set": "tuning", "a": [10, 45], "b": [40, 41], "pick": "B", "why": "" }
+]

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { LIMIT_MESSAGE, MONTHLY_LOOKUPS, monthKey, reserve, type Command } from "../lib/allowance.ts";
+import { LIMIT_MESSAGE, LOOKUPS_PER_PERSON, MONTHLY_LOOKUPS, monthKey, reserve, type Command } from "../lib/allowance.ts";
 import { calculate, readQuestion, UNAVAILABLE_MESSAGE, type Question } from "../lib/calculate.ts";
 import { buildRequest, readResponse } from "../lib/google.ts";
 
@@ -44,8 +44,14 @@ const pair: Question = {
   meetAt: new Date("2027-01-08T00:00:00Z"),
 };
 
+test("a person takes one lookup per spot besides their own", async () => {
+  const calls = fakeGoogle();
+  await calculate(pair, true, { apiKey: "test", command: counter().command });
+  for (const body of calls) assert.equal(JSON.parse(body).destinations.length, LOOKUPS_PER_PERSON);
+});
+
 test("the limit is 330 people, inside Google's 5,000 free lookups", () => {
-  assert.equal(MONTHLY_LOOKUPS / 15, 330);
+  assert.equal(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON, 330);
   assert.ok(MONTHLY_LOOKUPS < 5000);
 });
 

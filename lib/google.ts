@@ -56,6 +56,13 @@ export function readResponse(body: unknown, count: number): (Trip | null)[] {
   return trips;
 }
 
+/** Trips to every neighborhood, in order. Skips the person's own, which would waste a lookup. */
+export async function fetchAllTrips(from: NeighborhoodId, mode: Mode, meetAt: Date, apiKey: string) {
+  const others = NEIGHBORHOODS.map((n) => n.id).filter((id) => id !== from);
+  const trips = await fetchTrips(from, mode, meetAt, apiKey, others);
+  return NEIGHBORHOODS.map((n) => (n.id === from ? null : trips[others.indexOf(n.id)]));
+}
+
 /**
  * Costs one lookup per destination. Callers must reserve them first.
  * Errors never include the starting point, because errors end up in logs.
@@ -65,7 +72,7 @@ export async function fetchTrips(
   mode: Mode,
   meetAt: Date,
   apiKey: string,
-  to: NeighborhoodId[] = NEIGHBORHOODS.map((n) => n.id),
+  to: NeighborhoodId[],
 ): Promise<(Trip | null)[]> {
   const response = await fetch(URL, {
     method: "POST",

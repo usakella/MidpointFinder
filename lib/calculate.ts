@@ -1,5 +1,5 @@
 import { LIMIT_MESSAGE, LOOKUPS_PER_PERSON, reserve } from "./allowance.ts";
-import { fetchTrips } from "./google.ts";
+import { fetchAllTrips } from "./google.ts";
 import { explain, findMidpoint, type Traveler } from "./midpoint.ts";
 import { NEIGHBORHOODS, type NeighborhoodId } from "./neighborhoods.ts";
 import type { GoogleAccess } from "./server-config.ts";
@@ -47,7 +47,7 @@ export async function calculate(
     if (!(await reserve(people.length * LOOKUPS_PER_PERSON, google.command))) {
       return { ok: false, status: 429, message: LIMIT_MESSAGE };
     }
-    const table = await Promise.all(people.map((p) => fetchTrips(p.from, p.mode, meetAt, google.apiKey)));
+    const table = await Promise.all(people.map((p) => fetchAllTrips(p.from, p.mode, meetAt, google.apiKey)));
     return answer(people, "google", table);
   } catch (error) {
     console.error("Midpoint failed:", error instanceof Error ? error.message : "unknown error");

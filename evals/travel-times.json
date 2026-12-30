@@ -1,0 +1,12 @@
+[
+  { "from": "kips-bay", "to": "williamsburg", "mode": "subway", "expected": [15, 25] },
+  { "from": "kips-bay", "to": "williamsburg", "mode": "car", "expected": [30, 40] },
+  { "from": "kips-bay", "to": "union-square", "mode": "subway", "expected": [10, 10] },
+  { "from": "kips-bay", "to": "union-square", "mode": "walk", "expected": [20, 20] },
+  { "from": "kips-bay", "to": "east-village", "mode": "subway", "expected": [15, 15] },
+  { "from": "kips-bay", "to": "east-village", "mode": "walk", "expected": [30, 35] },
+  { "from": "kips-bay", "to": "chelsea", "mode": "subway", "expected": [20, 25] },
+  { "from": "kips-bay", "to": "chelsea", "mode": "walk", "expected": [45, 45] },
+  { "from": "kips-bay", "to": "midtown", "mode": "subway", "expected": [10, 10] },
+  { "from": "kips-bay", "to": "midtown", "mode": "walk", "expected": [15, 20] }
+]

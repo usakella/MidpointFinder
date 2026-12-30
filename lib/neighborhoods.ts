@@ -1,4 +1,4 @@
-/** The 15 pilot neighborhoods, used as starting points and as meeting spots. */
+/** The 16 pilot neighborhoods, used as starting points and as meeting spots. */
 export const NEIGHBORHOODS = [
   { id: "williamsburg", name: "Williamsburg", lat: 40.7145, lng: -73.957, side: "brooklyn" },
   { id: "downtown-brooklyn", name: "Downtown Brooklyn", lat: 40.6925, lng: -73.987, side: "brooklyn" },
@@ -15,6 +15,7 @@ export const NEIGHBORHOODS = [
   { id: "chelsea", name: "Chelsea", lat: 40.7465, lng: -74.0, side: "manhattan" },
   { id: "hudson-yards", name: "Hudson Yards", lat: 40.754, lng: -74.002, side: "manhattan" },
   { id: "long-island-city", name: "Long Island City", lat: 40.7455, lng: -73.948, side: "queens" },
+  { id: "union-square", name: "Union Square", lat: 40.7359, lng: -73.9906, side: "manhattan" },
 ] as const;
 
 export type Neighborhood = (typeof NEIGHBORHOODS)[number];

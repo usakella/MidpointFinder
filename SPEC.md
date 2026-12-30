@@ -5,7 +5,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## User flow
 1. The organizer opens the site and taps "Find a midpoint".
-2. The organizer enters their name, picks the group size from a dropdown (2 to 7, including themselves), and chooses how to compare trips: distance only, or travel time as well.
+2. The organizer enters their name and picks the group size from a dropdown (2 to 7, including themselves).
 3. The organizer gets a link to share in a group chat.
 4. Each person, including the organizer, adds their name, says where they are starting from, and says whether they are coming by subway, car/Uber, or walking. For the starting point they can share their phone's location or pick a neighborhood from a list. The list is always offered, so nobody has to share an exact location.
 5. While people join, everyone sees how many have joined, such as "3 of 5".
@@ -16,11 +16,11 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 10. To start over, people create a new event from the navigation bar.
 
 ## What makes a midpoint fair
+- Compare trips by travel time only. Distance is shown for information and never affects the choice. (Changed 2026-12-30. The first version also offered "distance only".)
 - Compare a list of possible meeting spots.
 - Find the spot where the longest trip is as short as possible.
 - Among spots whose longest trip is within 5 minutes of that, pick the one with the smallest gap between the longest and shortest trips.
-- If there is still a tie, pick the lowest total distance.
-- With "distance only", use the same rule with miles instead of minutes, and treat spots within half a mile as close enough.
+- If there is still a tie, pick the lowest total travel time.
 - Show one plain sentence explaining why the spot won.
 
 ## Privacy

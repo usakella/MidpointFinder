@@ -13,36 +13,36 @@ const option = (spot: string, minutes: number[], miles = minutes) => ({
 });
 
 test("the shortest longest trip wins when nothing else is close", () => {
-  const w = pickFairest([option("A", [10, 40]), option("B", [22, 25]), option("C", [31, 31])], "time");
+  const w = pickFairest([option("A", [10, 40]), option("B", [22, 25]), option("C", [31, 31])]);
   assert.equal(w.spot, "B");
   assert.equal(w.decidedBy, "longest");
 });
 
 test("within 5 minutes, the most even trips win, and exactly 5 counts", () => {
-  const w = pickFairest([option("A", [10, 30]), option("B", [34, 35])], "time");
+  const w = pickFairest([option("A", [10, 30]), option("B", [34, 35])]);
   assert.equal(w.spot, "B");
   assert.equal(w.decidedBy, "gap");
 });
 
 test("6 minutes over is too far, however even the trips are", () => {
-  assert.equal(pickFairest([option("A", [10, 30]), option("B", [36, 36])], "time").spot, "A");
+  assert.equal(pickFairest([option("A", [10, 30]), option("B", [36, 36])]).spot, "A");
 });
 
-test("a tie on evenness goes to the lowest total distance", () => {
-  const w = pickFairest([option("A", [20, 25], [5, 5]), option("B", [21, 26], [3, 4])], "time");
+test("a tie on evenness goes to the lowest total travel time", () => {
+  // Both spots have a 5 minute gap. A adds up to 47 minutes, B to 45.
+  const w = pickFairest([option("A", [21, 26]), option("B", [20, 25])]);
   assert.equal(w.spot, "B");
-  assert.equal(w.decidedBy, "total-distance");
+  assert.equal(w.decidedBy, "total-time");
 });
 
-test("distance only uses miles, ignores minutes, and allows exactly half a mile", () => {
-  const near = option("A", [90, 90], [1, 2.1]);
-  const even = option("B", [10, 60], [2.5, 2.6]);
-  const far = option("C", [5, 5], [2.7, 2.7]);
-  assert.equal(pickFairest([near, even, far], "distance").spot, "B");
+test("miles never affect the choice", () => {
+  // B is far fewer miles, but A is quicker for both people.
+  const w = pickFairest([option("A", [20, 22], [9, 9]), option("B", [40, 42], [1, 1])]);
+  assert.equal(w.spot, "A");
 });
 
 test("one person is not a group", () => {
-  assert.throws(() => pickFairest([option("A", [10])], "time"));
+  assert.throws(() => pickFairest([option("A", [10])]));
 });
 
 test("every sample trip is believable and the same in both directions", () => {
@@ -58,20 +58,22 @@ test("every sample trip is believable and the same in both directions", () => {
 });
 
 test("on every sample pair, the winner obeys the rule and is explained in one sentence", () => {
-  for (const metric of ["time", "distance"] as const)
-    for (const a of NEIGHBORHOODS)
-      for (const b of NEIGHBORHOODS)
-        for (const mode of MODES) {
-          const people: Traveler[] = [{ from: a.id, mode }, { from: b.id, mode: "subway" }];
-          const w = findMidpoint(people, metric);
-          const all = NEIGHBORHOODS.map((n) =>
-            score({ spot: n.id, trips: people.map((p) => getTrip(p.from, n.id, p.mode)) }, metric),
-          );
-          const limit = Math.min(...all.map((s) => s.longest)) + (metric === "time" ? 5 : 0.5) + 1e-9;
-          assert.ok(w.longest <= limit);
-          for (const s of all.filter((x) => x.longest <= limit)) assert.ok(w.gap <= s.gap + 1e-9);
-          assert.equal(explain(w, metric).match(/\.(\s|$)/g)?.length, 1);
+  for (const a of NEIGHBORHOODS)
+    for (const b of NEIGHBORHOODS)
+      for (const mode of MODES) {
+        const people: Traveler[] = [{ from: a.id, mode }, { from: b.id, mode: "subway" }];
+        const w = findMidpoint(people);
+        const all = NEIGHBORHOODS.map((n) =>
+          score({ spot: n.id, trips: people.map((p) => getTrip(p.from, n.id, p.mode)) }),
+        );
+        const limit = Math.min(...all.map((s) => s.longest)) + 5;
+        assert.ok(w.longest <= limit);
+        for (const s of all.filter((x) => x.longest <= limit)) {
+          assert.ok(w.gap <= s.gap);
+          if (s.gap === w.gap) assert.ok(w.totalMinutes <= s.totalMinutes);
         }
+        assert.equal(explain(w).match(/\.(\s|$)/g)?.length, 1);
+      }
 });
 
 test("every spot has 6 places for every activity", () => {

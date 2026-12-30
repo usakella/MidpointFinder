@@ -1,20 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import type { Metric } from "@/lib/fairness";
 import { createEvent } from "@/lib/store";
 
 export function CreateForm() {
   const [name, setName] = useState("");
   const [size, setSize] = useState(4);
-  const [metric, setMetric] = useState<Metric>("time");
 
   return (
     <form
       className="stack"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) createEvent(name.trim(), size, metric);
+        if (name.trim()) createEvent(name.trim(), size);
       }}
     >
       <h1>Set up your event</h1>
@@ -36,23 +34,6 @@ export function CreateForm() {
           ))}
         </select>
       </label>
-      <fieldset>
-        <legend>How should we compare trips?</legend>
-        <label className="choice">
-          <input type="radio" name="metric" checked={metric === "time"} onChange={() => setMetric("time")} />
-          <span>
-            <strong>Travel time and distance</strong>
-            <small>Balances minutes first, then uses miles to break ties.</small>
-          </span>
-        </label>
-        <label className="choice">
-          <input type="radio" name="metric" checked={metric === "distance"} onChange={() => setMetric("distance")} />
-          <span>
-            <strong>Distance only</strong>
-            <small>Balances miles, however long they take.</small>
-          </span>
-        </label>
-      </fieldset>
       <button className="button primary" disabled={!name.trim()}>Create event</button>
     </form>
   );

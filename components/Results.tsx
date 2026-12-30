@@ -8,8 +8,7 @@ import { chooseActivity, reopenSampleGroup, type MeetupEvent, type Result, type 
 export function Results({ event, result, view }: { event: MeetupEvent; result: Result; view: View }) {
   const spot = getNeighborhood(result.spot).name;
   const isOrganizer = view === "organizer";
-  const length = (t: Result["trips"][number]) => (event.metric === "time" ? t.minutes : t.miles);
-  const longest = Math.max(...result.trips.map(length));
+  const longest = Math.max(...result.trips.map((t) => t.minutes));
   const chosen = ACTIVITIES.find((a) => a.id === event.activity);
 
   return (
@@ -29,14 +28,14 @@ export function Results({ event, result, view }: { event: MeetupEvent; result: R
                 <strong>{t.name}</strong>
                 <span>{MODE_LABELS[t.mode]}</span>
               </div>
-              <div className={`line ${t.mode}`} style={{ width: `${(length(t) / longest) * 100}%` }} aria-hidden="true" />
+              <div className={`line ${t.mode}`} style={{ width: `${(t.minutes / longest) * 100}%` }} aria-hidden="true" />
               <p>{formatMinutes(t.minutes)}, {formatMiles(t.miles)}</p>
             </li>
           ))}
         </ul>
         <p className="hint">
-          Line length shows {event.metric === "time" ? "travel time" : "distance"}. Based on sample
-          data, rounded to 5 minutes and half a mile.
+          Longer lines mean longer trips. We compare travel time only. Based on sample data,
+          rounded to 5 minutes and half a mile.
         </p>
       </section>
 

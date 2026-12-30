@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from "react";
-import type { Metric } from "./fairness.ts";
 import { explain, findMidpoint } from "./midpoint.ts";
 import type { NeighborhoodId } from "./neighborhoods.ts";
 import type { Activity } from "./places.ts";
@@ -28,7 +27,6 @@ export type MeetupEvent = {
   code: string;
   organizer: string;
   size: number;
-  metric: Metric;
   people: Person[];
   result: Result | null;
   activity: Activity | null;
@@ -37,7 +35,7 @@ export type MeetupEvent = {
 export type View = "organizer" | "friend";
 export type AppState = { screen: "home" | "create" | "event"; view: View; event: MeetupEvent | null };
 
-const KEY = "midpoint-finder-sample-event-v1";
+const KEY = "midpoint-finder-sample-event-v2";
 const START: AppState = { screen: "home", view: "organizer", event: null };
 
 let state: AppState | null = null;
@@ -89,11 +87,11 @@ export function goHome() {
   write(START);
 }
 
-export function createEvent(organizer: string, size: number, metric: Metric) {
+export function createEvent(organizer: string, size: number) {
   write({
     screen: "event",
     view: "organizer",
-    event: { code: newId(), organizer, size, metric, people: [], result: null, activity: null },
+    event: { code: newId(), organizer, size, people: [], result: null, activity: null },
   });
 }
 
@@ -116,13 +114,13 @@ export function removePerson(id: string) {
 export function determineMidpoint() {
   updateEvent((e) => {
     if (e.people.length < 2) return e;
-    const winner = findMidpoint(e.people, e.metric);
+    const winner = findMidpoint(e.people);
     return {
       ...e,
       activity: null,
       result: {
         spot: winner.spot,
-        reason: explain(winner, e.metric),
+        reason: explain(winner),
         trips: e.people.map((p, i) => ({
           personId: p.id,
           name: p.name,

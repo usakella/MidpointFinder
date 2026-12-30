@@ -22,7 +22,7 @@ The main technical choices for the first slice.
 
 ## 3. Define "fair" as the shortest longest trip
 
-- **Choice:** Find the spot where the longest trip is as short as possible. Among spots within 5 minutes of that (or half a mile, for distance only), pick the smallest gap between the longest and shortest trips. Break ties by lowest total distance.
+- **Choice:** Find the spot where the longest trip is as short as possible. Among spots within 5 minutes of that, pick the smallest gap between the longest and shortest trips. Break ties by lowest total travel time.
 - **Why:** The problem we are solving is that one person always gets the bad trip. This rule protects that person first.
 - **Alternatives:** The lowest average or total travel time. That is more efficient for the group, but it can leave one person with a very long trip.
 - **What we give up:** Some efficiency. The gap step can pick a spot that is slower for everyone. For example, trips of 33 and 34 minutes beat trips of 20 and 30, because the gap is smaller and the longest trip is still within 5 minutes. Someone walking a long way can also pull the spot strongly toward them.
@@ -83,3 +83,11 @@ The main technical choices for the first slice.
 - **Alternatives:** Start a new event for every test.
 - **What we give up:** The slice does not behave exactly like the real product, where locations are deleted and the event locks after the calculation.
 - **What would change our mind:** Adding real locations. The button has to go before then.
+
+## 11. Compare trips by time, not distance
+
+- **Choice (2026-12-30):** Travel time alone decides the midpoint. The "distance only" option is gone, and miles are shown for information.
+- **Why:** Time is what people feel. A mile takes about 20 minutes on foot and far less by train, so equal miles can be very unequal trips. For someone walking from the East Village and someone on the subway from the Upper West Side, "distance only" picked Midtown, at about 45 and 20 minutes. Time picked the West Village, at about 25 each.
+- **Alternatives:** Keep both options and let the organizer choose, which was the first plan. It added a question most people have no reason to think about.
+- **What we give up:** Stability. Miles stay the same all day, but travel time changes with traffic, train delays and when the group meets.
+- **What would change our mind:** Groups who care more about cost or how far they walk than about minutes.

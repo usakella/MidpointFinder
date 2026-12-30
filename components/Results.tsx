@@ -2,6 +2,7 @@
 
 import { MODE_LABELS, formatMiles, formatMinutes } from "@/lib/format";
 import { getNeighborhood } from "@/lib/neighborhoods";
+import { formatMeetingTime } from "@/lib/new-york-time";
 import { ACTIVITIES, getPlaces } from "@/lib/places";
 import { chooseActivity, reopenSampleGroup, type MeetupEvent, type Result, type View } from "@/lib/store";
 
@@ -16,6 +17,7 @@ export function Results({ event, result, view }: { event: MeetupEvent; result: R
       <section className="sign">
         <p>Your midpoint is</p>
         <h1>{spot}</h1>
+        <p>{formatMeetingTime(event.meetAt)}</p>
       </section>
       <p className="lead">{result.reason}</p>
 
@@ -34,7 +36,12 @@ export function Results({ event, result, view }: { event: MeetupEvent; result: R
           ))}
         </ul>
         <p className="hint">
-          Longer lines mean longer trips. We compare travel time only. Based on sample data,
+          Longer lines mean longer trips. We compare travel time only.{" "}
+          {result.source === "google" ? (
+            <>Times and distances from <span translate="no">Google Maps</span>,</>
+          ) : (
+            "Based on sample data, which doesn't change with your meeting time,"
+          )}{" "}
           rounded to 5 minutes and half a mile.
         </p>
       </section>
@@ -86,7 +93,8 @@ export function Results({ event, result, view }: { event: MeetupEvent; result: R
       {isOrganizer && (
         <section className="testing stack-small">
           <h2>Try a different group</h2>
-          <p className="hint">Testing tool. Real events will lock once the midpoint is shown.</p>
+          <p className="hint">Testing tool. Real events will lock once the midpoint is shown.
+            {result.source === "google" && " Each new calculation uses some of this month's limit."}</p>
           <button className="button" onClick={reopenSampleGroup}>Change sample group</button>
         </section>
       )}

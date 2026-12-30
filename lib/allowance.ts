@@ -1,0 +1,51 @@
+/**
+ * The monthly spending stop. Every Google lookup is counted here BEFORE it is
+ * made. When the month's free allowance is used up, or the counter can't be
+ * reached, the answer is no and Google is never called.
+ */
+
+/** One lookup is one person's trip to one meeting spot. */
+export const LOOKUPS_PER_PERSON = 15;
+/** 330 people. Google's smallest free allowance we use is 5,000 lookups (cars in traffic). */
+export const MONTHLY_LOOKUPS = 330 * LOOKUPS_PER_PERSON;
+
+export const LIMIT_MESSAGE =
+  "We've reached this month's limit for calculating midpoints. Please try again next month.";
+
+/** Runs one database command and returns its result. */
+export type Command = (...parts: (string | number)[]) => Promise<unknown>;
+
+/** Google's allowance resets at midnight Pacific time on the 1st, so we count the same way. */
+export function monthKey(now: Date): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `google-lookups:${get("year")}-${get("month")}`;
+}
+
+function asCount(value: unknown): number {
+  const count = Number(value);
+  if (value === null || value === "" || !Number.isInteger(count)) throw new Error("The lookup counter gave a bad answer.");
+  return count;
+}
+
+/** Takes the lookups if they all fit in what's left this month. Takes none if they don't. */
+export async function reserve(lookups: number, command: Command, now = new Date()): Promise<boolean> {
+  if (!Number.isInteger(lookups) || lookups <= 0) throw new Error("Lookups must be a positive whole number.");
+  const key = monthKey(now);
+  // The database adds and answers in one step, so two groups can't take the same lookups.
+  const total = asCount(await command("INCRBY", key, lookups));
+  if (total <= MONTHLY_LOOKUPS) {
+    return true;
+  }
+  await command("DECRBY", key, lookups);
+  return false;
+}
+
+export async function lookupsLeft(command: Command, now = new Date()): Promise<number> {
+  const used = await command("GET", monthKey(now));
+  return Math.max(0, MONTHLY_LOOKUPS - (used === null ? 0 : asCount(used)));
+}

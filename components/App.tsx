@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { goHome, goToCreate, setView, useAppState, type View } from "@/lib/store";
+import { useStatus } from "@/lib/use-status";
 import { CreateForm } from "./CreateForm";
 import { Lobby } from "./Lobby";
 import { Results } from "./Results";
@@ -12,6 +13,8 @@ export function App() {
   const event = state?.event ?? null;
   const step = !state ? "loading" : state.screen === "event" && event?.result ? "result" : state.screen;
   const lastStep = useRef(step);
+  const status = useStatus(step);
+  const live = status?.live ?? false;
 
   // Each step replaces the last, so start at the top and tell screen readers.
   useEffect(() => {
@@ -38,13 +41,15 @@ export function App() {
         <button className="nav-action" onClick={startOver}>New event</button>
       </header>
       <p className="sample-note">
-        Sample version: travel times, distances and places are made up.
+        {live
+          ? "Early version: the places are made up. Travel times are from Google Maps."
+          : "Sample version: travel times, distances and places are made up."}
       </p>
       {event && state && <ViewSwitch view={state.view} />}
       <main ref={mainRef} tabIndex={-1}>
         {step === "home" && <Home />}
-        {step === "create" && <CreateForm />}
-        {step === "event" && event && state && <Lobby event={event} view={state.view} />}
+        {step === "create" && <CreateForm peopleLeft={status?.peopleLeft ?? null} />}
+        {step === "event" && event && state && <Lobby event={event} view={state.view} live={live} />}
         {step === "result" && event?.result && state && (
           <Results event={event} result={event.result} view={state.view} />
         )}

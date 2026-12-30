@@ -3,11 +3,22 @@
 import { useState } from "react";
 import { MODE_LABELS } from "@/lib/format";
 import { getNeighborhood, type NeighborhoodId } from "@/lib/neighborhoods";
+import { formatMeetingTime } from "@/lib/new-york-time";
 import { addPerson, determineMidpoint, removePerson, type MeetupEvent, type View } from "@/lib/store";
 import type { Mode } from "@/lib/travel";
 import { ModePicker, NeighborhoodOptions, TripForm } from "./TripForm";
 
-export function Lobby({ event, view }: { event: MeetupEvent; view: View }) {
+export function Lobby({ event, view, live }: { event: MeetupEvent; view: View; live: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function calculate() {
+    setBusy(true);
+    setError(null);
+    setError(await determineMidpoint());
+    setBusy(false);
+  }
+
   const isOrganizer = view === "organizer";
   const joined = event.people.length;
   const full = joined >= event.size;
@@ -16,6 +27,7 @@ export function Lobby({ event, view }: { event: MeetupEvent; view: View }) {
   return (
     <div className="stack">
       <h1>{isOrganizer ? "Gather your group" : `${event.organizer} wants to meet up`}</h1>
+      <p>Meeting {formatMeetingTime(event.meetAt)}</p>
 
       {isOrganizer && <ShareLink code={event.code} />}
 
@@ -44,7 +56,7 @@ export function Lobby({ event, view }: { event: MeetupEvent; view: View }) {
       </section>
 
       {!hasAdded && !full && (
-        <TripForm key={view} role={view} knownName={isOrganizer ? event.organizer : undefined} />
+        <TripForm key={view} role={view} live={live} knownName={isOrganizer ? event.organizer : undefined} />
       )}
       {!hasAdded && full && (
         <p className="hint">This group is full. {isOrganizer ? "Remove someone to add your own trip." : ""}</p>
@@ -54,11 +66,12 @@ export function Lobby({ event, view }: { event: MeetupEvent; view: View }) {
         <>
           <SampleFriends key={joined} event={event} full={full} />
           <div className="stack-small">
-            <button className="button primary" disabled={joined < 2} onClick={determineMidpoint}>
-              Determine the midpoint
+            <button className="button primary" disabled={joined < 2 || busy} onClick={calculate}>
+              {busy ? "Comparing trips…" : "Determine the midpoint"}
             </button>
+            {error && <p className="error" role="alert">{error}</p>}
             {joined < 2 && <p className="hint">You need at least two people to compare trips.</p>}
-            {joined >= 2 && !full && (
+            {joined >= 2 && !full && !error && (
               <p className="hint">You can go ahead now. Anyone who hasn&rsquo;t joined won&rsquo;t be counted.</p>
             )}
           </div>

@@ -29,7 +29,7 @@ export function NeighborhoodOptions() {
 }
 
 /** How the organizer and a friend each add their own trip. */
-export function TripForm({ role, knownName }: { role: "organizer" | "friend"; knownName?: string }) {
+export function TripForm({ role, knownName, live }: { role: "organizer" | "friend"; knownName?: string; live: boolean }) {
   const [name, setName] = useState(knownName ?? "");
   const [from, setFrom] = useState<NeighborhoodId | "">("");
   const [located, setLocated] = useState(false);
@@ -54,8 +54,9 @@ export function TripForm({ role, knownName }: { role: "organizer" | "friend"; kn
       <fieldset>
         <legend>Where are you starting from?</legend>
         <p className="hint">
-          Friends in this event can see your neighborhood, and we delete your exact location once
-          the midpoint is found, or 2 hours after the event starts if it never is.
+          Friends in this event can see your neighborhood, {live && "we send your starting point to Google Maps to get travel times, "}
+          and we delete your exact location once the midpoint is found, or 2 hours after the event
+          starts if it never is.
         </p>
         <button
           type="button"

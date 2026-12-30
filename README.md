@@ -18,4 +18,16 @@ npm run dev
 
 Then open http://localhost:3000.
 
-`npm test` checks the fairness rule and the sample data.
+`npm test` checks the fairness rule, the monthly limit and the sample data.
+
+## Settings for real travel times
+
+These go in Vercel under Settings, then Environment Variables. Never put them in the code.
+
+| Name | What it is |
+|---|---|
+| `GOOGLE_MAPS_API_KEY` | Google key, restricted to the Routes API |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds the monthly counter |
+| `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
+
+`/trial` compares Google's times with the sample guesses. It is hidden on the public site.

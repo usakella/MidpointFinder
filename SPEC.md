@@ -5,7 +5,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## User flow
 1. The organizer opens the site and taps "Find a midpoint".
-2. The organizer enters their name and picks the group size from a dropdown (2 to 7, including themselves).
+2. The organizer enters their name and picks the group size from a dropdown (2 to 7, including themselves) and says when the group is meeting.
 3. The organizer gets a link to share in a group chat.
 4. Each person, including the organizer, adds their name, says where they are starting from, and says whether they are coming by subway, car/Uber, or walking. For the starting point they can share their phone's location or pick a neighborhood from a list. The list is always offered, so nobody has to share an exact location.
 5. While people join, everyone sees how many have joined, such as "3 of 5".
@@ -28,7 +28,14 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - Exact phone coordinates stay out of other people's browsers, because no screen needs them.
 - Never put locations in links, logs or analytics.
 - Delete everyone's exact location as soon as the midpoint is calculated. If it is never calculated, delete it 2 hours after the event starts.
+- Starting points are sent to Google Maps to get travel times. Say so before asking.
 - Tell people this in one sentence before asking for their location.
+
+## Travel times and the monthly limit
+- Travel times come from Google Maps for subway, car and walking, planned around the meeting time.
+- Never pay for lookups. Stop at 330 people a month, which stays inside Google's free allowance.
+- After that, say "We've reached this month's limit for calculating midpoints. Please try again next month."
+- If we can't tell how much of the limit is left, don't look anything up.
 
 ## Later versions, not now
 Accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, and a chatbot for choosing what to do.

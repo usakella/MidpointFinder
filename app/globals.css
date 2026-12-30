@@ -33,6 +33,7 @@ h2 { font-size: 1.25rem; line-height: 1.25; }
 small { display: block; font-size: 0.9375rem; color: var(--muted); }
 .lead { font-size: 1.1875rem; text-wrap: pretty; }
 .hint { font-size: 0.9375rem; color: var(--muted); }
+.error { border-left: 4px solid #b3261e; padding-left: 0.75rem; font-weight: 700; }
 .stack { display: grid; gap: 1.75rem; }
 .stack-small { display: grid; gap: 0.75rem; }
 .stack > *, .stack-small > * { min-width: 0; }

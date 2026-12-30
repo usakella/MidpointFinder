@@ -91,3 +91,28 @@ The main technical choices for the first slice.
 - **Alternatives:** Keep both options and let the organizer choose, which was the first plan. It added a question most people have no reason to think about.
 - **What we give up:** Stability. Miles stay the same all day, but travel time changes with traffic, train delays and when the group meets.
 - **What would change our mind:** Groups who care more about cost or how far they walk than about minutes.
+
+## 12. Get travel times from Google Maps
+
+- **Choice (2026-12-30):** Use Google Maps for subway, car and walking times. It stays switched off until a small trial against trips we know looks right.
+- **Why:** One source covers all three, and it includes predicted traffic. Our sample formula for cars was a flat 5 minutes a mile, which is not how New York traffic works.
+- **Alternatives:** MTA schedules, which are free and can be stored, but cover only the subway and would need our own route planner.
+- **What we give up:** Google's times can't be saved, so results vary from day to day and the fairness rule has to be tested on fixed numbers. Starting points are also sent to Google. "Subway" is a preference, so a route may include a bus.
+- **What would change our mind:** The trial showing poor subway times, or the monthly limit being too small for the pilot.
+- **Still to solve:** Friends on other phones need to see the result, so the shared version must show Google's times without storing them against the rules.
+
+## 13. Stop at 330 people a month so it never costs money
+
+- **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot.
+- **Why:** Google's free allowance for car trips in traffic is 5,000 a month. Counting every way of travelling against that one number is simple and leaves a margin. If the counter can't be reached, we refuse, so a fault can't lead to a bill.
+- **Alternatives:** Separate limits for each way of travelling, which would allow more people because walking has a larger allowance. Or relying on Google's budget alerts, which we couldn't confirm would stop spending.
+- **What we give up:** Some free capacity, and one busy day could use up the whole month. A failed calculation still counts. The counter only sees this app, so the Google account must not be used for other Maps projects.
+- **What would change our mind:** Reaching the limit regularly.
+
+## 14. Ask when the group is meeting
+
+- **Choice (2026-12-30):** The organizer enters a meeting time, always in New York time. Subway trips are planned to arrive by then. Car trips assume leaving 30 minutes before, because Google can't plan a drive by arrival time.
+- **Why:** The same trip can take very different times at 6 pm on a Friday and 11 am on a Sunday.
+- **Alternatives:** Use the time right now, which is wrong for anyone planning ahead.
+- **What we give up:** One more question during setup.
+- **What would change our mind:** Most groups using it to meet right away.

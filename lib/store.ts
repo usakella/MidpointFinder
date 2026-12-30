@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { explain, findMidpoint } from "./midpoint.ts";
+import type { Calculation } from "./calculate.ts";
 import type { NeighborhoodId } from "./neighborhoods.ts";
+import { fromNewYork } from "./new-york-time.ts";
 import type { Activity } from "./places.ts";
 import type { Mode, Trip } from "./travel.ts";
 
@@ -20,6 +21,7 @@ export type Person = {
 export type Result = {
   spot: NeighborhoodId;
   reason: string;
+  source: Calculation["source"];
   trips: ({ personId: string; name: string; mode: Mode } & Trip)[];
 };
 
@@ -27,6 +29,8 @@ export type MeetupEvent = {
   code: string;
   organizer: string;
   size: number;
+  /** New York date and time, as typed into the form. */
+  meetAt: string;
   people: Person[];
   result: Result | null;
   activity: Activity | null;
@@ -35,7 +39,7 @@ export type MeetupEvent = {
 export type View = "organizer" | "friend";
 export type AppState = { screen: "home" | "create" | "event"; view: View; event: MeetupEvent | null };
 
-const KEY = "midpoint-finder-sample-event-v2";
+const KEY = "midpoint-finder-sample-event-v3";
 const START: AppState = { screen: "home", view: "organizer", event: null };
 
 let state: AppState | null = null;
@@ -55,7 +59,12 @@ function read(): AppState {
 function write(next: AppState) {
   state = next;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify(next));
+    // Google doesn't allow saving its travel times, so a refresh goes back to the group.
+    const saved =
+      next.event?.result?.source === "google"
+        ? { ...next, event: { ...next.event, result: null, activity: null } }
+        : next;
+    sessionStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
     // Some private browsing modes block storage. The app still works until a refresh.
   }
@@ -87,11 +96,11 @@ export function goHome() {
   write(START);
 }
 
-export function createEvent(organizer: string, size: number) {
+export function createEvent(organizer: string, size: number, meetAt: string) {
   write({
     screen: "event",
     view: "organizer",
-    event: { code: newId(), organizer, size, people: [], result: null, activity: null },
+    event: { code: newId(), organizer, size, meetAt, people: [], result: null, activity: null },
   });
 }
 
@@ -111,26 +120,46 @@ export function removePerson(id: string) {
   updateEvent((e) => (e.result ? e : { ...e, people: e.people.filter((p) => p.id !== id) }));
 }
 
-export function determineMidpoint() {
+/** Asks the server for the midpoint. Returns a message to show if it couldn't. */
+export async function determineMidpoint(): Promise<string | null> {
+  const asked = read().event;
+  if (!asked || asked.people.length < 2) return null;
+
+  let result: Calculation;
+  try {
+    const response = await fetch("/api/midpoint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        people: asked.people.map(({ from, mode }) => ({ from, mode })),
+        meetAt: fromNewYork(asked.meetAt).toISOString(),
+      }),
+    });
+    const body = await response.json();
+    if (!response.ok) return body.message ?? FAILED;
+    result = body;
+  } catch {
+    return FAILED;
+  }
+
   updateEvent((e) => {
-    if (e.people.length < 2) return e;
-    const winner = findMidpoint(e.people);
+    // Ignore the answer if the group changed while we waited.
+    if (e.code !== asked.code || e.people !== asked.people) return e;
     return {
       ...e,
       activity: null,
       result: {
-        spot: winner.spot,
-        reason: explain(winner),
-        trips: e.people.map((p, i) => ({
-          personId: p.id,
-          name: p.name,
-          mode: p.mode,
-          ...winner.trips[i],
-        })),
+        spot: result.spot,
+        reason: result.reason,
+        source: result.source,
+        trips: e.people.map((p, i) => ({ personId: p.id, name: p.name, mode: p.mode, ...result.trips[i] })),
       },
     };
   });
+  return null;
 }
+
+const FAILED = "We couldn't calculate the midpoint. Check your connection and try again.";
 
 /** Testing tool. Real events will lock once the midpoint is shown. */
 export function reopenSampleGroup() {

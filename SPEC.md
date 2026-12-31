@@ -18,9 +18,11 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 ## What makes a midpoint fair
 - Compare trips by travel time only. Distance is shown for information and never affects the choice. (Changed 2026-12-30. The first version also offered "distance only".)
 - Compare a list of possible meeting spots.
-- Find the spot where the longest trip is as short as possible.
-- Among spots whose longest trip is within 5 minutes of that, pick the one with the smallest gap between the longest and shortest trips.
-- If there is still a tie, pick the lowest total travel time.
+- The ideal is a spot that is quick and equally far for everyone. When there isn't one, balance speed and fairness, and serve the majority. (Changed 2026-12-30, after talking to people and testing 18 example cases.)
+- Start with the spot where the longest trip is as short as possible. If tied, take the lowest total travel time.
+- If the gap between the longest and shortest trips there is under 15 minutes, that's fair enough. Pick it.
+- Otherwise, pick the spot with the smallest gap that adds no more than 4 minutes to the longest trip. If tied, take the lowest total travel time.
+- In groups of 5 or more, don't switch to a more even spot if it makes the trip longer for more than half the group.
 - Show one plain sentence explaining why the spot won.
 
 ## Privacy

@@ -6,37 +6,40 @@ Made by `npm run eval`. Don't edit this file by hand.
 
 | Case | Spot A | Spot B | Person picked | App picks | Result |
 |---|---|---|---|---|---|
-| 1 | 15, 25 | 28, 29 | A | B | **Disagree** |
+| 1 | 15, 25 | 28, 29 | A | A | Agree |
 | 2 | 10, 10, 10, 40 | 30, 30, 30, 35 | B | B | Agree |
 | 3 | 25, 32 | 30, 31 | B | B | Agree |
 | 4 | 20, 35 | 41, 41 | A | A | Agree |
 | 5 | 15, 20, 30 | 25, 25, 33 | B | B | Agree |
-| 5b | 15, 20, 30 | 25, 25, 35 | A | B | **Disagree** |
+| 5b | 15, 20, 30 | 25, 25, 35 | A | A | Agree |
 | 6 | 10, 45 | 40, 41 | B | B | Agree |
-| 7 | 20, 30 | 32, 33 | A | B | **Disagree** |
-| 8 | 5, 12 | 15, 15 | A | B | **Disagree** |
+| 7 | 20, 30 | 32, 33 | A | A | Agree |
+| 8 | 5, 12 | 15, 15 | A | A | Agree |
 | 9 | 12, 18, 40 | 30, 35, 44 | B | B | Agree |
 | 10 | 30, 60 | 62, 64 | B | B | Agree |
 | 11 | 10, 35 | 33, 38 | B | B | Agree |
-| 12 | 10, 15, 15, 20, 20, 25, 45 | 35, 35, 35, 40, 40, 40, 45 | A | B | **Disagree** |
+| 12 | 10, 15, 15, 20, 20, 25, 45 | 35, 35, 35, 40, 40, 40, 45 | A | A | Agree |
+| 13 | 10, 22 | 25, 26 | A | A | Agree |
+| 14 | 10, 26 | 28, 29 | B | B | Agree |
+| 15 | 10, 10, 15, 15, 40 | 30, 30, 30, 35, 42 | A | A | Agree |
+| 16 | 10, 15, 15, 45 | 35, 35, 40, 45 | B | B | Agree |
+| 17 | 10, 10, 10, 10, 10, 10, 40 | 30, 30, 30, 30, 30, 30, 35 | B | B | Agree |
 
 ## Would another rule do better?
 
-| Rule | Round 1 | Round 2 | Disagrees on |
-|---|---|---|---|
-| Current rule (5 min allowance) | 5 of 7 | 3 of 6 | 1, 5b, 7, 8, 12 |
-| 4 min allowance | 6 of 7 | 3 of 6 | 1, 7, 8, 12 |
-| 3 min allowance | 7 of 7 | 1 of 6 | 7, 8, 9, 10, 12 |
-| 2 min allowance | 6 of 7 | 2 of 6 | 5, 9, 10, 11, 12 |
-| No allowance (shortest longest trip only) | 6 of 7 | 2 of 6 | 5, 9, 10, 11, 12 |
-| 5 min allowance, but never slower for everyone | 6 of 7 | 2 of 6 | 5, 9, 10, 11, 12 |
-| Proposed: only even things out when the gap is 15 min or more | 7 of 7 | 5 of 6 | 12 |
-| Proposed, plus a majority check for groups of 5 or more | 7 of 7 | 6 of 6 | - |
-| Nobody travels more than 15 min extra | 4 of 7 | 3 of 6 | 2, 5, 6, 9, 10, 11 |
-| Lowest total time | 3 of 7 | 3 of 6 | 2, 3, 5, 6, 9, 10, 11 |
+| Rule | Round 1 | Round 2 | Round 3 | Disagrees on |
+|---|---|---|---|---|
+| **App rule** | 7 of 7 | 6 of 6 | 5 of 5 | - |
+| App rule without the majority check | 7 of 7 | 5 of 6 | 4 of 5 | 12, 15 |
+| First rule, 5 min allowance | 5 of 7 | 3 of 6 | 3 of 5 | 1, 5b, 7, 8, 12, 13, 15 |
+| First rule, 4 min allowance | 6 of 7 | 3 of 6 | 3 of 5 | 1, 7, 8, 12, 13, 15 |
+| First rule, 3 min allowance | 7 of 7 | 1 of 6 | 4 of 5 | 7, 8, 9, 10, 12, 15 |
+| Shortest longest trip only | 6 of 7 | 3 of 6 | 3 of 5 | 5, 9, 10, 11, 14, 16 |
+| Nobody travels more than 15 min extra | 4 of 7 | 3 of 6 | 2 of 5 | 2, 5, 6, 9, 10, 11, 14, 16, 17 |
+| Lowest total time | 3 of 7 | 3 of 6 | 2 of 5 | 2, 3, 5, 6, 9, 10, 11, 14, 16, 17 |
 
-Round 2 was held back when the 3 minute allowance was suggested, so it was a fair test of that idea.
-The proposed rules were written after seeing both rounds, so they still need new cases to test them.
+The app rule was written after rounds 1 and 2, and before round 3. Round 3 is its only fair test so far.
+Every answer comes from one person.
 
 ## Are the sample travel times right?
 

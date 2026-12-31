@@ -20,13 +20,14 @@ The main technical choices for the first slice.
 - **What we give up:** Precision. The best spot might be between two neighborhoods, or in one we left out.
 - **What would change our mind:** Pilot groups often saying the pick is close but not quite right, or many people starting outside these 16 neighborhoods.
 
-## 3. Define "fair" as the shortest longest trip
+## 3. Balance speed and fairness, and serve the majority
 
-- **Choice:** Find the spot where the longest trip is as short as possible. Among spots within 5 minutes of that, pick the smallest gap between the longest and shortest trips. Break ties by lowest total travel time.
-- **Why:** The problem we are solving is that one person always gets the bad trip. This rule protects that person first.
-- **Alternatives:** The lowest average or total travel time. That is more efficient for the group, but it can leave one person with a very long trip.
-- **What we give up:** Some efficiency. The gap step can pick a spot that is slower for everyone. For example, trips of 33 and 34 minutes beat trips of 20 and 30, because the gap is smaller and the longest trip is still within 5 minutes. Someone walking a long way can also pull the spot strongly toward them.
-- **What would change our mind:** Groups rejecting results because an alternative was quicker for everyone. We could then shrink the 5-minute allowance, or never pick a spot that is slower for every person.
+- **Choice (updated 2026-12-30):** Start with the spot whose longest trip is shortest. If the gap between the longest and shortest trips is under 15 minutes, pick it. If the gap is bigger, switch to the most even spot that adds no more than 4 minutes to the longest trip. In groups of 5 or more, don't switch if it slows most people down.
+- **Why:** People told us a gap under 15 minutes is fine. They only want to trade speed for fairness when one person is clearly worse off, and in a big group they don't want everyone slowed down for one person.
+- **What it replaced:** The first rule always took the most even spot within 5 minutes of the best. It could pick trips of 32 and 33 minutes over trips of 20 and 30, which nobody wanted. It matched 11 of 18 example cases. The new rule matches all 18, including 5 it had never seen.
+- **Alternatives:** The lowest total time, which can leave one person with a very long trip. A simple 3 minute allowance, which failed on new cases.
+- **What we give up:** Simplicity. The rule has three cut-offs (15 minutes, 4 minutes, 5 people), and a small change in travel time near a cut-off can change the result.
+- **What would change our mind:** Other people's answers. All 18 so far come from one person, and the majority step rests on two cases.
 
 ## 4. Use a sample travel table, not live routes
 

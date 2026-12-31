@@ -12,27 +12,37 @@ const option = (spot: string, minutes: number[], miles = minutes) => ({
   trips: minutes.map((m, i) => ({ minutes: m, miles: miles[i] })),
 });
 
-test("the shortest longest trip wins when nothing else is close", () => {
-  const w = pickFairest([option("A", [10, 40]), option("B", [22, 25]), option("C", [31, 31])]);
-  assert.equal(w.spot, "B");
-  assert.equal(w.decidedBy, "longest");
+test("the shortest longest trip wins when its gap is under 15 minutes", () => {
+  const w = pickFairest([option("A", [20, 30]), option("B", [32, 33])]);
+  assert.equal(w.spot, "A");
+  assert.equal(w.decidedBy, "fastest");
 });
 
-test("within 5 minutes, the most even trips win, and exactly 5 counts", () => {
-  const w = pickFairest([option("A", [10, 30]), option("B", [34, 35])]);
+test("a 14 minute gap is fine, but 15 is worth evening out", () => {
+  assert.equal(pickFairest([option("A", [16, 30]), option("B", [31, 32])]).spot, "A");
+  const w = pickFairest([option("A", [15, 30]), option("B", [31, 32])]);
   assert.equal(w.spot, "B");
-  assert.equal(w.decidedBy, "gap");
+  assert.equal(w.decidedBy, "more-even");
 });
 
-test("6 minutes over is too far, however even the trips are", () => {
-  assert.equal(pickFairest([option("A", [10, 30]), option("B", [36, 36])]).spot, "A");
+test("evening out can add 4 minutes to the longest trip, but not 5", () => {
+  assert.equal(pickFairest([option("A", [10, 30]), option("B", [34, 34])]).spot, "B");
+  const w = pickFairest([option("A", [10, 30]), option("B", [35, 35])]);
+  assert.equal(w.spot, "A");
+  assert.equal(w.decidedBy, "nothing-better");
 });
 
-test("a tie on evenness goes to the lowest total travel time", () => {
-  // Both spots have a 5 minute gap. A adds up to 47 minutes, B to 45.
-  const w = pickFairest([option("A", [21, 26]), option("B", [20, 25])]);
-  assert.equal(w.spot, "B");
-  assert.equal(w.decidedBy, "total-time");
+test("in groups of 5 or more, evening out can't slow most people down", () => {
+  const four = [option("A", [10, 10, 15, 40]), option("B", [30, 30, 30, 42])];
+  const five = [option("A", [10, 10, 15, 15, 40]), option("B", [30, 30, 30, 35, 42])];
+  assert.equal(pickFairest(four).spot, "B");
+  assert.equal(pickFairest(five).spot, "A");
+});
+
+test("ties go to the lowest total travel time", () => {
+  assert.equal(pickFairest([option("A", [24, 25]), option("B", [15, 25])]).spot, "B");
+  // Both B and C have a 2 minute gap. C adds up to less.
+  assert.equal(pickFairest([option("A", [5, 30]), option("B", [32, 34]), option("C", [31, 33])]).spot, "C");
 });
 
 test("miles never affect the choice", () => {
@@ -66,12 +76,10 @@ test("on every sample pair, the winner obeys the rule and is explained in one se
         const all = NEIGHBORHOODS.map((n) =>
           score({ spot: n.id, trips: people.map((p) => getTrip(p.from, n.id, p.mode)) }),
         );
-        const limit = Math.min(...all.map((s) => s.longest)) + 5;
-        assert.ok(w.longest <= limit);
-        for (const s of all.filter((x) => x.longest <= limit)) {
-          assert.ok(w.gap <= s.gap);
-          if (s.gap === w.gap) assert.ok(w.totalMinutes <= s.totalMinutes);
-        }
+        const best = Math.min(...all.map((s) => s.longest));
+        assert.ok(w.longest <= best + 4);
+        if (w.decidedBy === "fastest") assert.ok(w.longest === best && w.gap < 15);
+        else for (const s of all.filter((x) => x.longest <= best + 4)) assert.ok(w.gap <= s.gap);
         assert.equal(explain(w).match(/\.(\s|$)/g)?.length, 1);
       }
 });

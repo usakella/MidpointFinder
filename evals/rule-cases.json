@@ -1,6 +1,6 @@
 [
   {"id": "1", "set": "round 1", "a": [15, 25], "b": [28, 29], "pick": "A", "why": ""},
-  {"id": "2", "set": "round 1", "a": [10, 10, 10, 40], "b": [30, 30, 30, 35], "pick": "B", "why": ""},
+  {"id": "2", "set": "round 1", "a": [10, 10, 10, 40], "b": [30, 30, 30, 35], "pick": "B", "why": "It shortens the longest trip, from 40 to 35."},
   {"id": "3", "set": "round 1", "a": [25, 32], "b": [30, 31], "pick": "B", "why": ""},
   {"id": "4", "set": "round 1", "a": [20, 35], "b": [41, 41], "pick": "A", "why": ""},
   {"id": "5", "set": "round 1", "a": [15, 20, 30], "b": [25, 25, 33], "pick": "B", "why": "The inequality in A feels more unjust."},
@@ -11,5 +11,10 @@
   {"id": "9", "set": "round 2", "a": [12, 18, 40], "b": [30, 35, 44], "pick": "B", "why": "The longest trip only goes from 40 to 44. Above 45, A."},
   {"id": "10", "set": "round 2", "a": [30, 60], "b": [62, 64], "pick": "B", "why": ""},
   {"id": "11", "set": "round 2", "a": [10, 35], "b": [33, 38], "pick": "B", "why": ""},
-  {"id": "12", "set": "round 2", "a": [10, 15, 15, 20, 20, 25, 45], "b": [35, 35, 35, 40, 40, 40, 45], "pick": "A", "why": "Larger group: serve the majority, not one person. The others are close together and A is fastest for them."}
+  {"id": "12", "set": "round 2", "a": [10, 15, 15, 20, 20, 25, 45], "b": [35, 35, 35, 40, 40, 40, 45], "pick": "A", "why": "Larger group: serve the majority, not one person. The others are close together and A is fastest for them. The longest trip is the same either way."},
+  {"id": "13", "set": "round 3", "a": [10, 22], "b": [25, 26], "pick": "A", "why": ""},
+  {"id": "14", "set": "round 3", "a": [10, 26], "b": [28, 29], "pick": "B", "why": ""},
+  {"id": "15", "set": "round 3", "a": [10, 10, 15, 15, 40], "b": [30, 30, 30, 35, 42], "pick": "A", "why": ""},
+  {"id": "16", "set": "round 3", "a": [10, 15, 15, 45], "b": [35, 35, 40, 45], "pick": "B", "why": ""},
+  {"id": "17", "set": "round 3", "a": [10, 10, 10, 10, 10, 10, 40], "b": [30, 30, 30, 30, 30, 30, 35], "pick": "B", "why": ""}
 ]

@@ -4,13 +4,15 @@ import { useState } from "react";
 import { MODE_LABELS } from "@/lib/format";
 import { getNeighborhood, type NeighborhoodId } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
-import { addPerson, determineMidpoint, removePerson, type MeetupEvent, type View } from "@/lib/store";
+import { addPerson, determineMidpoint, removePerson, type MeetupEvent } from "@/lib/store";
 import type { Mode } from "@/lib/travel";
 import { ModePicker, NeighborhoodOptions, TripForm } from "./TripForm";
 
-export function Lobby({ event, view, live }: { event: MeetupEvent; view: View; live: boolean }) {
+export function Lobby({ event, live }: { event: MeetupEvent; live: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The name typed into the sample friend form but not added yet. */
+  const [draft, setDraft] = useState("");
 
   async function calculate() {
     setBusy(true);
@@ -19,17 +21,18 @@ export function Lobby({ event, view, live }: { event: MeetupEvent; view: View; l
     setBusy(false);
   }
 
-  const isOrganizer = view === "organizer";
   const joined = event.people.length;
-  const full = joined >= event.size;
-  const hasAdded = event.people.some((p) => p.role === view);
+  const missing = event.size - joined;
+  const full = missing <= 0;
+  const organizerAdded = event.people.some((p) => p.role === "organizer");
+  const ready = organizerAdded && joined >= 2;
 
   return (
     <div className="stack">
-      <h1>{isOrganizer ? "Gather your group" : `${event.organizer} wants to meet up`}</h1>
+      <h1>Gather your group</h1>
       <p>Meeting {formatMeetingTime(event.meetAt)}</p>
 
-      {isOrganizer && <ShareLink code={event.code} />}
+      <ShareLink code={event.code} />
 
       <section className="stack-small" aria-labelledby="joined">
         <h2 id="joined" aria-live="polite">{joined} of {event.size} joined</h2>
@@ -41,44 +44,41 @@ export function Lobby({ event, view, live }: { event: MeetupEvent; view: View; l
               <li key={p.id}>
                 <i className={`dot ${p.mode}`} aria-hidden="true" />
                 <span>
-                  <strong>{p.name}{p.role === view ? " (you)" : ""}</strong>
+                  <strong>{p.name}{p.role === "organizer" ? " (you)" : ""}</strong>
                   <small>{getNeighborhood(p.from).name}, {MODE_LABELS[p.mode].toLowerCase()}</small>
                 </span>
-                {isOrganizer && (
-                  <button className="text-button" onClick={() => removePerson(p.id)} aria-label={`Remove ${p.name}`}>
-                    Remove
-                  </button>
-                )}
+                <button className="text-button" onClick={() => removePerson(p.id)} aria-label={`Remove ${p.name}`}>
+                  Remove
+                </button>
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      {!hasAdded && !full && (
-        <TripForm key={view} role={view} live={live} knownName={isOrganizer ? event.organizer : undefined} />
-      )}
-      {!hasAdded && full && (
-        <p className="hint">This group is full. {isOrganizer ? "Remove someone to add your own trip." : ""}</p>
-      )}
+      {!organizerAdded &&
+        (full ? (
+          <p className="hint">This group is full. Remove someone to add your own trip.</p>
+        ) : (
+          <TripForm name={event.organizer} live={live} />
+        ))}
 
-      {isOrganizer ? (
-        <>
-          <SampleFriends key={joined} event={event} full={full} />
-          <div className="stack-small">
-            <button className="button primary" disabled={joined < 2 || busy} onClick={calculate}>
-              {busy ? "Comparing trips…" : "Determine the midpoint"}
-            </button>
-            {error && <p className="error" role="alert">{error}</p>}
-            {joined < 2 && <p className="hint">You need at least two people to compare trips.</p>}
-            {joined >= 2 && !full && !error && (
-              <p className="hint">You can go ahead now. Anyone who hasn&rsquo;t joined won&rsquo;t be counted.</p>
-            )}
-          </div>
-        </>
-      ) : (
-        <p className="hint">{event.organizer} will find the midpoint when the group is ready.</p>
-      )}
+      <SampleFriends key={joined} event={event} full={full} onDraft={setDraft} />
+
+      <div className="stack-small">
+        <button className="button primary" disabled={!ready || busy} onClick={calculate}>
+          {busy ? "Comparing trips…" : "Determine the midpoint"}
+        </button>
+        {error && <p className="error" role="alert">{error}</p>}
+        {!organizerAdded && <p className="hint">{event.organizer}, add your own trip first so you&rsquo;re counted.</p>}
+        {organizerAdded && joined < 2 && <p className="hint">You need at least two people to compare trips.</p>}
+        {ready && !full && !error && (
+          <p className="hint">
+            This will count {joined} of {event.size} people.{" "}
+            {draft ? `${draft} isn't added yet. Tap "Add sample friend" to count them.` : "Anyone who hasn't joined is left out."}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
@@ -119,7 +119,7 @@ const SUGGESTIONS: { name: string; from: NeighborhoodId; mode: Mode }[] = [
   { name: "Jo", from: "chelsea", mode: "walk" },
 ];
 
-function SampleFriends({ event, full }: { event: MeetupEvent; full: boolean }) {
+function SampleFriends({ event, full, onDraft }: { event: MeetupEvent; full: boolean; onDraft: (name: string) => void }) {
   const next = SUGGESTIONS.find((s) => !event.people.some((p) => p.name === s.name)) ?? SUGGESTIONS[0];
   const [name, setName] = useState(next.name);
   const [from, setFrom] = useState<NeighborhoodId>(next.from);
@@ -130,7 +130,9 @@ function SampleFriends({ event, full }: { event: MeetupEvent; full: boolean }) {
       className="testing stack"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) addPerson({ name: name.trim(), from, mode, role: "sample" });
+        if (!name.trim()) return;
+        addPerson({ name: name.trim(), from, mode, role: "sample" });
+        onDraft("");
       }}
     >
       <div>
@@ -144,11 +146,21 @@ function SampleFriends({ event, full }: { event: MeetupEvent; full: boolean }) {
           <div className="pair">
             <label className="field">
               Name
-              <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={30} autoComplete="off" />
+              <input value={name} onChange={(e) => {
+                  setName(e.target.value);
+                  onDraft(e.target.value.trim());
+                }}
+                required
+                maxLength={30}
+                autoComplete="off"
+              />
             </label>
             <label className="field">
               Neighborhood
-              <select value={from} onChange={(e) => setFrom(e.target.value as NeighborhoodId)}>
+              <select value={from} onChange={(e) => {
+                  setFrom(e.target.value as NeighborhoodId);
+                  onDraft(name.trim());
+                }}>
                 <NeighborhoodOptions />
               </select>
             </label>

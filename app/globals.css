@@ -46,10 +46,6 @@ small { display: block; font-size: 0.9375rem; color: var(--muted); }
 
 .sample-note { background: var(--car); font-size: 0.9375rem; padding: 0.5rem max(1.25rem, calc(50vw - 16.75rem)); }
 
-.view-switch { display: flex; align-items: center; gap: 0.25rem; border-bottom: 1px solid var(--rule); padding: 0 max(1.25rem, calc(50vw - 16.75rem)); font-size: 0.9375rem; }
-.view-switch span { color: var(--muted); margin-right: 0.5rem; }
-.view-switch button { background: none; border: 0; border-bottom: 3px solid transparent; min-height: 44px; padding: 0 0.625rem; }
-.view-switch button[aria-pressed="true"] { border-color: var(--ink); font-weight: 700; }
 
 .home { display: grid; gap: 1.5rem; padding-top: 12vh; }
 .home h1 { font-size: clamp(2.5rem, 11vw, 3.75rem); }

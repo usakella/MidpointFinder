@@ -15,7 +15,7 @@ export type Person = {
   name: string;
   from: NeighborhoodId;
   mode: Mode;
-  role: "organizer" | "friend" | "sample";
+  role: "organizer" | "sample";
 };
 
 export type Result = {
@@ -36,11 +36,10 @@ export type MeetupEvent = {
   activity: Activity | null;
 };
 
-export type View = "organizer" | "friend";
-export type AppState = { screen: "home" | "create" | "event"; view: View; event: MeetupEvent | null };
+export type AppState = { screen: "home" | "create" | "event"; event: MeetupEvent | null };
 
-const KEY = "midpoint-finder-sample-event-v3";
-const START: AppState = { screen: "home", view: "organizer", event: null };
+const KEY = "midpoint-finder-sample-event-v4";
+const START: AppState = { screen: "home", event: null };
 
 let state: AppState | null = null;
 const listeners = new Set<() => void>();
@@ -89,7 +88,7 @@ function updateEvent(change: (event: MeetupEvent) => MeetupEvent) {
 }
 
 export function goToCreate() {
-  write({ screen: "create", view: "organizer", event: null });
+  write({ screen: "create", event: null });
 }
 
 export function goHome() {
@@ -99,13 +98,8 @@ export function goHome() {
 export function createEvent(organizer: string, size: number, meetAt: string) {
   write({
     screen: "event",
-    view: "organizer",
     event: { code: newId(), organizer, size, meetAt, people: [], result: null, activity: null },
   });
-}
-
-export function setView(view: View) {
-  write({ ...read(), view });
 }
 
 export function addPerson(person: Omit<Person, "id">) {

@@ -134,3 +134,11 @@ The main technical choices for the first slice.
 - **Alternatives:** Supabase, a full database with sign-in and live updates. It could do this job too, but needs more setup than one number justifies. Other databases such as Neon have the same tradeoff.
 - **What we give up:** Redis is poor at questions across lots of records, such as "which neighborhoods win most often?" We may need a second database later.
 - **What would change our mind:** Adding accounts, saved preferences or event history. Supabase would then be the stronger choice, and the counter is small enough to move there.
+
+## 17. Suggest walking or the subway later, not in the first version
+
+- **Choice (proposed 2026-12-30):** Everyone picks their own way of travelling for now. Later, after the midpoint is chosen, compare walking and the subway for that one spot and tell people if the other is quicker or about the same.
+- **Why:** In our Google trial from Kips Bay, the subway beat walking on all four trips where we had both, by about 5 to 13 minutes. So the time saved would often be small, while making the share link work matters to every group.
+- **Alternatives:** Let the app pick the faster way for every person and every spot. That could find a better midpoint, but doubles the Google lookups and cuts the free limit from 330 people a month to about 165.
+- **What we give up:** Someone who picks walking for a long trip can pull the midpoint toward them, and we won't point out that the subway would be faster.
+- **What would change our mind:** Groups getting odd midpoints because someone chose a slow way to travel.

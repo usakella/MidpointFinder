@@ -9,7 +9,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 3. The organizer gets a link to share in a group chat.
 4. Each person, including the organizer, adds their name, says where they are starting from, and says whether they are coming by subway, car/Uber, or walking. For the starting point they can share their phone's location or pick a neighborhood from a list. The list is always offered, so nobody has to share an exact location.
 5. While people join, everyone sees how many have joined, such as "3 of 5".
-6. The organizer can tap "Determine the midpoint" once at least two people have joined, even if others haven't.
+6. The organizer can tap "Determine the midpoint" once they have added their own trip and at least one other person has joined, even if others haven't. The app says how many people will be counted.
 7. Everyone sees the midpoint, plus each person's name, travel time, distance and way of travelling. Times are rounded to 5 minutes and distances to half a mile.
 8. Everyone sees "What are you looking to do in this area?" with "Grab drinks", "Eat at a restaurant" and "Do an activity". Only the organizer can choose.
 9. Everyone sees the top 5 or 6 matching places near the midpoint, with each one's distance from it. Tapping a place opens it in Google Maps.
@@ -40,4 +40,4 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - If we can't tell how much of the limit is left, don't look anything up.
 
 ## Later versions, not now
-Accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, and a chatbot for choosing what to do.
+Accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, a chatbot for choosing what to do, and suggesting when to walk instead of taking the subway, or the other way round.

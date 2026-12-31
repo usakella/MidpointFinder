@@ -28,29 +28,21 @@ export function NeighborhoodOptions() {
   return NEIGHBORHOODS.map((n) => <option key={n.id} value={n.id}>{n.name}</option>);
 }
 
-/** How the organizer and a friend each add their own trip. */
-export function TripForm({ role, knownName, live }: { role: "organizer" | "friend"; knownName?: string; live: boolean }) {
-  const [name, setName] = useState(knownName ?? "");
+/** How the organizer adds their own trip. */
+export function TripForm({ name, live }: { name: string; live: boolean }) {
   const [from, setFrom] = useState<NeighborhoodId | "">("");
   const [located, setLocated] = useState(false);
   const [mode, setMode] = useState<Mode>("subway");
-  const ready = name.trim() !== "" && from !== "";
 
   return (
     <form
       className="card stack"
       onSubmit={(e) => {
         e.preventDefault();
-        if (from !== "" && name.trim()) addPerson({ name: name.trim(), from, mode, role });
+        if (from !== "") addPerson({ name, from, mode, role: "organizer" });
       }}
     >
       <h2>Add your trip</h2>
-      {!knownName && (
-        <label className="field">
-          Your name
-          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={30} autoComplete="given-name" />
-        </label>
-      )}
       <fieldset>
         <legend>Where are you starting from?</legend>
         <p className="hint">
@@ -63,7 +55,7 @@ export function TripForm({ role, knownName, live }: { role: "organizer" | "frien
           className="button"
           onClick={() => {
             // Sample only: the real version will ask the phone for its location here.
-            setFrom(role === "organizer" ? "williamsburg" : "upper-west-side");
+            setFrom("williamsburg");
             setLocated(true);
           }}
         >
@@ -90,8 +82,8 @@ export function TripForm({ role, knownName, live }: { role: "organizer" | "frien
         </label>
       </fieldset>
       <ModePicker mode={mode} onChange={setMode} name="my-mode" legend="How are you getting there?" />
-      <button className="button primary" disabled={!ready}>
-        {role === "organizer" ? "Add my trip" : "Join event"}
+      <button className="button primary" disabled={from === ""}>
+        Add my trip
       </button>
     </form>
   );

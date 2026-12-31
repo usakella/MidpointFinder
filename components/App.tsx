@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { goHome, goToCreate, setView, useAppState, type View } from "@/lib/store";
+import { goHome, goToCreate, useAppState } from "@/lib/store";
 import { useStatus } from "@/lib/use-status";
 import { CreateForm } from "./CreateForm";
 import { Lobby } from "./Lobby";
@@ -26,7 +26,7 @@ export function App() {
   }, [step]);
 
   function startOver() {
-    if (event && !window.confirm("Start a new event? This one will be cleared.")) return;
+    if (event && !window.confirm("Find a new midpoint? This event will be cleared.")) return;
     goToCreate();
   }
 
@@ -38,21 +38,18 @@ export function App() {
         ) : (
           <button className="wordmark" onClick={goHome}>Midpoint Finder</button>
         )}
-        <button className="nav-action" onClick={startOver}>New event</button>
+        <button className="nav-action" onClick={startOver}>Find new midpoint</button>
       </header>
       <p className="sample-note">
         {live
-          ? "Early version: the places are made up. Travel times are from Google Maps."
+          ? "Travel times are pulled from Google Maps"
           : "Sample version: travel times, distances and places are made up."}
       </p>
-      {event && state && <ViewSwitch view={state.view} />}
       <main ref={mainRef} tabIndex={-1}>
         {step === "home" && <Home />}
         {step === "create" && <CreateForm peopleLeft={status?.peopleLeft ?? null} />}
-        {step === "event" && event && state && <Lobby event={event} view={state.view} live={live} />}
-        {step === "result" && event?.result && state && (
-          <Results event={event} result={event.result} view={state.view} />
-        )}
+        {step === "event" && event && <Lobby event={event} live={live} />}
+        {step === "result" && event?.result && <Results event={event} result={event.result} />}
       </main>
     </>
   );
@@ -67,23 +64,6 @@ function Home() {
         neighborhood where nobody gets stuck with the long trip.
       </p>
       <button className="button primary" onClick={goToCreate}>Find a midpoint</button>
-    </div>
-  );
-}
-
-function ViewSwitch({ view }: { view: View }) {
-  const options: { id: View; label: string }[] = [
-    { id: "organizer", label: "Organizer" },
-    { id: "friend", label: "Friend" },
-  ];
-  return (
-    <div className="view-switch" role="group" aria-label="Whose screen to show">
-      <span>Viewing as</span>
-      {options.map((o) => (
-        <button key={o.id} aria-pressed={view === o.id} onClick={() => setView(o.id)}>
-          {o.label}
-        </button>
-      ))}
     </div>
   );
 }

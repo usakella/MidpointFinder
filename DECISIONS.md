@@ -123,4 +123,5 @@ The main technical choices for the first slice.
 - **Why:** Automated tests only show that the code follows the rule. They can't show that the rule feels fair.
 - **Alternatives:** Adjust the rule whenever a result feels off, which is quicker but easy to fool ourselves with.
 - **What we give up:** Time spent collecting answers. So far they come from one person, so they describe that person's idea of fair.
-- **How we avoid fooling ourselves:** Some cases are held back and never used to choose a rule. The minutes are fixed, so a miss is about the rule, not the travel data.
+- **What we learned first:** A 3 minute allowance matched all 7 cases in round 1, then only 1 of 6 in round 2. Holding cases back stopped us from shipping the wrong rule.
+- **How we avoid fooling ourselves:** Some cases are held back until a rule has been proposed. The minutes are fixed, so a miss is about the rule, not the travel data.

@@ -4,6 +4,7 @@ import { MODE_LABELS, formatMiles, formatMinutes } from "@/lib/format";
 import { getNeighborhood } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
 import { ACTIVITIES, getPlaces } from "@/lib/places";
+import { Badge, Lines } from "./Lines";
 import { chooseActivity, reopenSampleGroup, type MeetupEvent, type Result } from "@/lib/store";
 
 export function Results({ event, result }: { event: MeetupEvent; result: Result }) {
@@ -18,6 +19,7 @@ export function Results({ event, result }: { event: MeetupEvent; result: Result 
         <p>Your midpoint is</p>
         <h1>{spot}</h1>
         <p>{formatMeetingTime(event.meetAt)}</p>
+        <Lines count={counted} />
       </section>
       <p className="lead">{result.reason}</p>
 
@@ -27,14 +29,17 @@ export function Results({ event, result }: { event: MeetupEvent; result: Result 
           <p className="hint">Anyone who wasn&rsquo;t added isn&rsquo;t part of this midpoint.</p>
         )}
         <ul className="trips">
-          {result.trips.map((t) => (
+          {result.trips.map((t, i) => (
             <li key={t.personId}>
+              <Badge name={t.name} index={i} />
               <div>
-                <strong>{t.name}</strong>
-                <span>{MODE_LABELS[t.mode]}</span>
+                <div className="trip-name">
+                  <strong>{t.name}</strong>
+                  <strong>{formatMinutes(t.minutes)}</strong>
+                </div>
+                <div className={`line person-${i}`} style={{ width: `${(t.minutes / longest) * 100}%` }} aria-hidden="true" />
+                <p>{MODE_LABELS[t.mode]}, {formatMiles(t.miles)}</p>
               </div>
-              <div className={`line ${t.mode}`} style={{ width: `${(t.minutes / longest) * 100}%` }} aria-hidden="true" />
-              <p>{formatMinutes(t.minutes)}, {formatMiles(t.miles)}</p>
             </li>
           ))}
         </ul>
@@ -55,7 +60,7 @@ export function Results({ event, result }: { event: MeetupEvent; result: Result 
           {ACTIVITIES.map((a) => (
             <button
               key={a.id}
-              className="button"
+              className={`button activity-${a.id}`}
               aria-pressed={event.activity === a.id}
               onClick={() => chooseActivity(a.id)}
             >

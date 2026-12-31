@@ -16,7 +16,7 @@ export function ModePicker({ mode, onChange, name, legend }: { mode: Mode; onCha
         {MODES.map((m) => (
           <label key={m} className="mode-option">
             <input type="radio" name={name} checked={mode === m} onChange={() => onChange(m)} />
-            <span><i className={`dot ${m}`} aria-hidden="true" />{MODE_LABELS[m]}</span>
+            <span>{MODE_LABELS[m]}</span>
           </label>
         ))}
       </div>
@@ -24,8 +24,10 @@ export function ModePicker({ mode, onChange, name, legend }: { mode: Mode; onCha
   );
 }
 
+const ALPHABETICAL = [...NEIGHBORHOODS].sort((a, b) => a.name.localeCompare(b.name));
+
 export function NeighborhoodOptions() {
-  return NEIGHBORHOODS.map((n) => <option key={n.id} value={n.id}>{n.name}</option>);
+  return ALPHABETICAL.map((n) => <option key={n.id} value={n.id}>{n.name}</option>);
 }
 
 /** How the organizer adds their own trip. */

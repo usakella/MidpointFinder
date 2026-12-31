@@ -6,6 +6,7 @@ import { getNeighborhood, type NeighborhoodId } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
 import { addPerson, determineMidpoint, removePerson, type MeetupEvent } from "@/lib/store";
 import type { Mode } from "@/lib/travel";
+import { Badge } from "./Lines";
 import { ModePicker, NeighborhoodOptions, TripForm } from "./TripForm";
 
 export function Lobby({ event, live }: { event: MeetupEvent; live: boolean }) {
@@ -40,9 +41,9 @@ export function Lobby({ event, live }: { event: MeetupEvent; live: boolean }) {
           <p className="hint">Nobody has added a trip yet.</p>
         ) : (
           <ul className="people">
-            {event.people.map((p) => (
+            {event.people.map((p, i) => (
               <li key={p.id}>
-                <i className={`dot ${p.mode}`} aria-hidden="true" />
+                <Badge name={p.name} index={i} />
                 <span>
                   <strong>{p.name}{p.role === "organizer" ? " (you)" : ""}</strong>
                   <small>{getNeighborhood(p.from).name}, {MODE_LABELS[p.mode].toLowerCase()}</small>

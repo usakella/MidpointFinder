@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "Find a fair place for your group to meet in New York City.",
 };
 
-export const viewport: Viewport = { themeColor: "#111111" };
+export const viewport: Viewport = { themeColor: "#0b2a8f" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

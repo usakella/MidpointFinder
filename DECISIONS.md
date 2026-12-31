@@ -126,3 +126,11 @@ The main technical choices for the first slice.
 - **What we give up:** Time spent collecting answers. So far they come from one person, so they describe that person's idea of fair.
 - **What we learned first:** A 3 minute allowance matched all 7 cases in round 1, then only 1 of 6 in round 2. Holding cases back stopped us from shipping the wrong rule.
 - **How we avoid fooling ourselves:** Some cases are held back until a rule has been proposed. The minutes are fixed, so a miss is about the rule, not the travel data.
+
+## 16. Keep the monthly counter in Upstash Redis
+
+- **Choice (2026-12-30):** Store the count of Google lookups in Upstash Redis, added through Vercel.
+- **Why:** The job is one number that must never be miscounted. Redis adds to a number and returns the new total in a single step, so two groups calculating at once can't both take the last places. It can also delete data automatically after a set time, which suits the 2 hour location rule when we build shared events.
+- **Alternatives:** Supabase, a full database with sign-in and live updates. It could do this job too, but needs more setup than one number justifies. Other databases such as Neon have the same tradeoff.
+- **What we give up:** Redis is poor at questions across lots of records, such as "which neighborhoods win most often?" We may need a second database later.
+- **What would change our mind:** Adding accounts, saved preferences or event history. Supabase would then be the stronger choice, and the counter is small enough to move there.

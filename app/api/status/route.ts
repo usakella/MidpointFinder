@@ -1,17 +1,16 @@
 import { LOOKUPS_PER_PERSON, lookupsLeft } from "@/lib/allowance";
-import { googleAccess, isLive } from "@/lib/server-config";
+import { database, isLive } from "@/lib/server-config";
 
 export const dynamic = "force-dynamic";
 
-/** Tells the page whether times are real, and how many more people fit this month. */
+/** How many more people fit in this month's free limit. Null when we don't know or there's no limit. */
 export async function GET() {
-  if (!isLive()) return Response.json({ live: false, peopleLeft: null });
   try {
-    const google = googleAccess();
-    const left = google ? await lookupsLeft(google.command) : 0;
-    return Response.json({ live: true, peopleLeft: google ? Math.floor(left / LOOKUPS_PER_PERSON) : null });
+    const db = database();
+    if (!isLive() || !db) return Response.json({ peopleLeft: null });
+    return Response.json({ peopleLeft: Math.floor((await lookupsLeft(db)) / LOOKUPS_PER_PERSON) });
   } catch {
-    // Let people carry on. The calculation makes its own check and is the one that counts.
-    return Response.json({ live: true, peopleLeft: null });
+    // Let people carry on. Finding the midpoint makes its own check, and that's the one that counts.
+    return Response.json({ peopleLeft: null });
   }
 }

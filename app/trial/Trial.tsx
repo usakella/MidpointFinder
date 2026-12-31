@@ -30,7 +30,7 @@ export function Trial() {
       <div className="stack-small">
         <h1>Travel time trial</h1>
         <p className="lead">Compare Google Maps with the times you expect for trips you know.</p>
-        <p className="hint">Each run uses {TRIAL_TRIPS.length} of the month&rsquo;s 4,950 free lookups. A person in a real event uses 15.</p>
+        <p className="hint">Each run uses {TRIAL_TRIPS.length} of the month&rsquo;s 4,950 free lookups. A person in a real event uses 15 or 16.</p>
       </div>
       <MeetingTime value={meetAt} onChange={setMeetAt} optional />
       <button className="button primary" onClick={run} disabled={busy}>

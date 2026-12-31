@@ -1,19 +1,20 @@
 import type { Command } from "./allowance.ts";
+import { memoryDb } from "./memory-db.ts";
 
 /** Server only. Keys come from Vercel's settings and never reach the browser. */
 
-export type GoogleAccess = { apiKey: string; command: Command };
+const shared = globalThis as { devDatabase?: Command };
 
-/** Null until both the Google key and the counter database are set up. */
-export function googleAccess(): GoogleAccess | null {
+/** Null if the database isn't set up. */
+export function database(): Command | null {
   const env = process.env;
-  const apiKey = env.GOOGLE_MAPS_API_KEY;
   // The database add-on may use either pair of names.
   const url = env.KV_REST_API_URL ?? env.UPSTASH_REDIS_REST_URL;
   const token = env.KV_REST_API_TOKEN ?? env.UPSTASH_REDIS_REST_TOKEN;
-  if (!apiKey || !url || !token) return null;
-
-  const command: Command = async (...parts) => {
+  if (!url || !token) {
+    return env.NODE_ENV === "development" ? (shared.devDatabase ??= memoryDb()) : null;
+  }
+  return async (...parts) => {
     const response = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -22,13 +23,15 @@ export function googleAccess(): GoogleAccess | null {
       signal: AbortSignal.timeout(5_000),
     });
     const body = (await response.json()) as { result?: unknown; error?: string };
-    if (!response.ok || body.error || body.result === undefined) throw new Error("The lookup counter is unavailable.");
+    if (!response.ok || body.error || body.result === undefined) throw new Error("The database is unavailable.");
     return body.result;
   };
-  return { apiKey, command };
 }
 
-/** The app itself uses Google only when this is switched on, after the trial. */
-export function isLive(): boolean {
-  return process.env.LIVE_TRAVEL_TIMES === "on";
-}
+export const googleKey = () => process.env.GOOGLE_MAPS_API_KEY || null;
+
+/** The app uses Google only when this is switched on. Otherwise it uses sample times. */
+export const isLive = () => process.env.LIVE_TRAVEL_TIMES === "on";
+
+/** Test links and the public site are counted separately. */
+export const isPublicSite = () => process.env.VERCEL_ENV === "production";

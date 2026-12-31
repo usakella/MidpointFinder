@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { pickFairest, score } from "../lib/fairness.ts";
 import { explain, findMidpoint, type Traveler } from "../lib/midpoint.ts";
 import { NEIGHBORHOODS } from "../lib/neighborhoods.ts";
-import { getPlaces, ACTIVITIES } from "../lib/places.ts";
+import { SEARCHES, routeLink, searchLink } from "../lib/places.ts";
 import { getTrip, type Mode } from "../lib/travel.ts";
 
 const MODES: Mode[] = ["subway", "car", "walk"];
@@ -84,11 +84,11 @@ test("on every sample pair, the winner obeys the rule and is explained in one se
       }
 });
 
-test("every spot has 6 places for every activity", () => {
-  for (const n of NEIGHBORHOODS)
-    for (const a of ACTIVITIES) {
-      const places = getPlaces(n.id, a.id);
-      assert.equal(places.length, 6);
-      assert.equal(new Set(places.map((p) => p.name)).size, 6);
-    }
+test("Google Maps links name the midpoint and never where someone starts", () => {
+  for (const n of NEIGHBORHOODS) {
+    for (const s of SEARCHES) assert.ok(new URL(searchLink(n.id, s.what)).searchParams.get("query")?.includes(n.name));
+    const route = new URL(routeLink(n.id, "subway"));
+    assert.equal(route.searchParams.get("travelmode"), "transit");
+    assert.equal(route.searchParams.has("origin"), false);
+  }
 });

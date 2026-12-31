@@ -2,7 +2,7 @@
 
 A website that finds a fair place for a group of friends to meet in New York City.
 
-This is the first slice: the whole flow in one browser, using sample data. Share links don't work for other people yet.
+Friends join from a shared link, and the app picks the fairest neighborhood using Google Maps travel times.
 
 - [SPEC.md](SPEC.md): what we're building
 - [DECISIONS.md](DECISIONS.md): the main technical choices and their tradeoffs
@@ -16,9 +16,9 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. Without the settings below, it uses made-up travel times and keeps events in memory.
 
-`npm test` checks the fairness rule, the monthly limit and the sample data.
+`npm test` checks the fairness rule, joining, privacy, deletion, the monthly limit and the sample data.
 
 `npm run eval` scores the fairness rule and sample travel times against real people's answers. See [evals/RESULTS.md](evals/RESULTS.md).
 
@@ -29,7 +29,24 @@ These go in Vercel under Settings, then Environment Variables. Never put them in
 | Name | What it is |
 |---|---|
 | `GOOGLE_MAPS_API_KEY` | Google key, restricted to the Routes API |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds the monthly counter |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds events, daily counts and the monthly limit |
 | `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
 
 `/trial` compares Google's times with the sample guesses. It is hidden on the public site.
+
+## See how it's doing
+
+In the Upstash command line, for the month you want:
+
+```
+HGETALL stats:2027-01
+```
+
+Use `stats-test:2027-01` for the private test link.
+
+For daily and weekly tables, create a file called `.env.local` in this folder with the two values below. It is never sent to GitHub. Then run `npm run stats`, or `npm run stats -- test` for the test link.
+
+```
+KV_REST_API_URL=
+KV_REST_API_READ_ONLY_TOKEN=
+```

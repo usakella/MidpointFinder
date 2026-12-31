@@ -39,6 +39,8 @@ The main technical choices for the first slice.
 
 ## 5. Keep the event in one browser tab, with no database
 
+*Replaced by decision 18 on 2026-12-31.*
+
 - **Choice:** Store the sample event in the browser tab. It survives a page refresh and disappears when the tab is closed.
 - **Why:** This slice tests whether the flow makes sense, and one person can test that alone.
 - **Alternatives:** Add a shared database now, so the link works for real.
@@ -79,6 +81,8 @@ The main technical choices for the first slice.
 
 ## 10. Keep the sample group after a result, for testing only
 
+*Removed on 2026-12-31, when real shared events were added.*
+
 - **Choice:** A "Change sample group" button, labeled as a testing tool, reopens the group so you can recalculate.
 - **Why:** Comparing different groups is the point of this slice, and re-entering everyone each time would be slow.
 - **Alternatives:** Start a new event for every test.
@@ -100,9 +104,11 @@ The main technical choices for the first slice.
 - **Alternatives:** MTA schedules, which are free and can be stored, but cover only the subway and would need our own route planner.
 - **What we give up:** Google's times can't be saved, so results vary from day to day and the fairness rule has to be tested on fixed numbers. Starting points are also sent to Google. "Subway" is a preference, so a route may include a bus.
 - **What would change our mind:** The trial showing poor subway times, or the monthly limit being too small for the pilot.
-- **Still to solve:** Friends on other phones need to see the result, so the shared version must show Google's times without storing them against the rules.
+- **How friends see the result:** See decision 19.
 
 ## 13. Stop at 330 people a month so it never costs money
+
+*Updated 2026-12-31: a shared phone location needs 16 lookups instead of 15, so the same limit now covers about 310 to 330 people.*
 
 - **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot besides their own neighborhood. Adding neighborhoods lowers the number of people, never raises the cost.
 - **Why:** Google's free allowance for car trips in traffic is 5,000 a month. Counting every way of travelling against that one number is simple and leaves a margin. If the counter can't be reached, we refuse, so a fault can't lead to a bill.
@@ -142,3 +148,43 @@ The main technical choices for the first slice.
 - **Alternatives:** Let the app pick the faster way for every person and every spot. That could find a better midpoint, but doubles the Google lookups and cuts the free limit from 330 people a month to about 165.
 - **What we give up:** Someone who picks walking for a long trip can pull the midpoint toward them, and we won't point out that the subway would be faster.
 - **What would change our mind:** Groups getting odd midpoints because someone chose a slow way to travel.
+
+## 18. Share events with a private link, without accounts
+
+- **Choice (2026-12-31):** Anyone with the link can join. Each phone keeps a secret that proves who it is, and the organizer's secret gives them extra controls. Events live in the same Upstash database as the counter.
+- **Why:** Asking friends to sign up for one meetup would stop many of them from joining.
+- **Alternatives:** Accounts, which would let people switch phones and keep a history, but add a step before anyone can join.
+- **What we give up:** If the organizer clears their browser or switches phones, they lose their controls. Anyone the link is forwarded to can join and see names and neighborhoods.
+- **What would change our mind:** Organizers getting locked out, or people wanting to reuse the same group.
+
+## 19. Show travel times once, to the person who finds the midpoint
+
+- **Choice (2026-12-31):** Travel times go only to the phone that asked for them and are never saved. Everyone else sees the midpoint, the reason, and a button for their own route.
+- **Why:** As we read Google's rules, its travel times can't be stored. The route button gives each person live directions for free.
+- **Alternatives:** Look the times up again for every friend, which uses more of the free limit and could show different numbers.
+- **What we give up:** Friends can't compare everyone's times on their own phones, and a refresh loses them.
+- **What would change our mind:** Friends not trusting a midpoint because they can't see the numbers.
+
+## 20. Let the database delete locations
+
+- **Choice (2026-12-31):** Save each shared location with its deletion time in the same step. Delete all of them as soon as the midpoint is found. Otherwise they go 2 hours after everyone has joined, and after 24 hours at most.
+- **Why:** The database removes them on time even if our own code never runs again.
+- **Alternatives:** A cleanup job that runs on a schedule, which can fail without anyone noticing.
+- **What we give up:** Groups that take more than a day to join fall back to the middle of a neighborhood, which is less accurate.
+- **What would change our mind:** Many groups planning days ahead and getting poor midpoints.
+
+## 21. Check for updates every few seconds
+
+- **Choice (2026-12-31):** An open event page checks for changes every 5 seconds, slows down after 3 minutes, pauses when it's hidden, and stops once there's a midpoint.
+- **Why:** It's simple and cheap. Five people with the page open for 10 minutes use under 600 of the 500,000 free database commands a month.
+- **Alternatives:** A live connection that pushes changes instantly, which is more to build and run.
+- **What we give up:** A delay of a few seconds before a new person shows up.
+- **What would change our mind:** Much more traffic, or features where a few seconds matter.
+
+## 22. Count what happens in our own database
+
+- **Choice (2026-12-31):** Add 1 to a daily total when something happens, and read the totals with a command.
+- **Why:** It answers "is it working and is anyone using it?" with no personal data, no extra service and no page to protect.
+- **Alternatives:** An analytics service, which gives charts and visitor journeys but sends data about our users to another company.
+- **What we give up:** Charts, alerts, and knowing where people drop out. If the database itself goes down, that failure can't be counted.
+- **What would change our mind:** Needing to know why people leave partway, or missing an outage.

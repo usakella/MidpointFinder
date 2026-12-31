@@ -1,4 +1,5 @@
 import { NEIGHBORHOODS, getNeighborhood, type NeighborhoodId } from "./neighborhoods.ts";
+import type { Point } from "./start.ts";
 import type { Mode, Trip } from "./travel.ts";
 
 const URL = "https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix";
@@ -13,12 +14,14 @@ type Element = {
   distanceMeters?: number;
 };
 
-const place = (id: NeighborhoodId) => {
-  const n = getNeighborhood(id);
-  return { waypoint: { location: { latLng: { latitude: n.lat, longitude: n.lng } } } };
+export type Start = NeighborhoodId | Point;
+
+const place = (start: Start) => {
+  const { lat, lng } = typeof start === "string" ? getNeighborhood(start) : start;
+  return { waypoint: { location: { latLng: { latitude: lat, longitude: lng } } } };
 };
 
-export function buildRequest(from: NeighborhoodId, to: NeighborhoodId[], mode: Mode, meetAt: Date, now: Date) {
+export function buildRequest(from: Start, to: NeighborhoodId[], mode: Mode, meetAt: Date, now: Date) {
   const base = { origins: [place(from)], destinations: to.map(place) };
   if (mode === "walk") return { ...base, travelMode: "WALK" };
 
@@ -56,8 +59,11 @@ export function readResponse(body: unknown, count: number): (Trip | null)[] {
   return trips;
 }
 
-/** Trips to every neighborhood, in order. Skips the person's own, which would waste a lookup. */
-export async function fetchAllTrips(from: NeighborhoodId, mode: Mode, meetAt: Date, apiKey: string) {
+/** Someone who picked a neighborhood doesn't need a lookup to that same one. A phone location does. */
+export const lookupsFor = (from: Start) => NEIGHBORHOODS.length - (typeof from === "string" ? 1 : 0);
+
+/** Trips to every neighborhood, in order. Null for the one they picked, or if there's no route. */
+export async function fetchAllTrips(from: Start, mode: Mode, meetAt: Date, apiKey: string) {
   const others = NEIGHBORHOODS.map((n) => n.id).filter((id) => id !== from);
   const trips = await fetchTrips(from, mode, meetAt, apiKey, others);
   return NEIGHBORHOODS.map((n) => (n.id === from ? null : trips[others.indexOf(n.id)]));
@@ -68,7 +74,7 @@ export async function fetchAllTrips(from: NeighborhoodId, mode: Mode, meetAt: Da
  * Errors never include the starting point, because errors end up in logs.
  */
 export async function fetchTrips(
-  from: NeighborhoodId,
+  from: Start,
   mode: Mode,
   meetAt: Date,
   apiKey: string,

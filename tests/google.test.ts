@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { LIMIT_MESSAGE, LOOKUPS_PER_PERSON, MONTHLY_LOOKUPS, monthKey, reserve, type Command } from "../lib/allowance.ts";
-import { calculate, readQuestion, UNAVAILABLE_MESSAGE, type Question } from "../lib/calculate.ts";
+import { LOOKUPS_PER_PERSON, MONTHLY_LOOKUPS, monthKey, reserve, type Command } from "../lib/allowance.ts";
+import { calculate, type Person } from "../lib/calculate.ts";
 import { buildRequest, readResponse } from "../lib/google.ts";
 
 const NOW = new Date("2027-01-05T15:00:00Z");
@@ -39,19 +39,11 @@ function fakeGoogle(status = 200) {
   return calls;
 }
 
-const pair: Question = {
-  people: [{ from: "soho", mode: "car" }, { from: "chelsea", mode: "subway" }],
-  meetAt: new Date("2027-01-08T00:00:00Z"),
-};
+const PAIR: Person[] = [{ from: "soho", mode: "car" }, { from: "chelsea", mode: "subway" }];
+const MEET_AT = new Date("2027-01-08T00:00:00Z");
 
-test("a person takes one lookup per spot besides their own", async () => {
-  const calls = fakeGoogle();
-  await calculate(pair, true, { apiKey: "test", command: counter().command });
-  for (const body of calls) assert.equal(JSON.parse(body).destinations.length, LOOKUPS_PER_PERSON);
-});
-
-test("the limit is 330 people, inside Google's 5,000 free lookups", () => {
-  assert.equal(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON, 330);
+test("the limit is at least 309 people, inside Google's 5,000 free lookups", () => {
+  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 309);
   assert.ok(MONTHLY_LOOKUPS < 5000);
 });
 
@@ -74,24 +66,22 @@ test("the month changes at midnight Pacific time, like Google's", () => {
   assert.equal(monthKey(new Date("2027-02-01T08:00:00Z")), "google-lookups:2027-02");
 });
 
-test("at the limit, people see the message and Google is never called", async () => {
+test("at the limit, Google is never called", async () => {
   const calls = fakeGoogle();
   const { command } = counter(MONTHLY_LOOKUPS - 15);
-  const answer = await calculate(pair, true, { apiKey: "test", command });
-  assert.deepEqual(answer, { ok: false, status: 429, message: LIMIT_MESSAGE });
+  assert.deepEqual(await calculate(PAIR, MEET_AT, { apiKey: "test", db: command }), { ok: false, problem: "limit" });
   assert.equal(calls.length, 0);
 });
 
 test("if the counter is broken, Google is never called", async () => {
   console.error = () => {};
   const calls = fakeGoogle();
-  for (const command of [
+  for (const db of [
     async () => { throw new Error("down"); },
     async () => null,
     async () => "oops",
   ]) {
-    const answer = await calculate(pair, true, { apiKey: "test", command });
-    assert.equal(answer.ok, false);
+    assert.deepEqual(await calculate(PAIR, MEET_AT, { apiKey: "test", db }), { ok: false, problem: "counter" });
   }
   assert.equal(calls.length, 0);
 });
@@ -99,9 +89,8 @@ test("if the counter is broken, Google is never called", async () => {
 test("with room left, Google's times decide and every lookup is counted", async () => {
   const calls = fakeGoogle();
   const { db, command } = counter();
-  const answer = await calculate(pair, true, { apiKey: "test", command });
+  const answer = await calculate(PAIR, MEET_AT, { apiKey: "test", db: command });
   assert.ok(answer.ok);
-  assert.equal(answer.result.source, "google");
   assert.equal(answer.result.spot, "williamsburg");
   assert.equal(answer.result.trips[0].minutes, 10);
   assert.equal(calls.length, 2);
@@ -110,19 +99,8 @@ test("with room left, Google's times decide and every lookup is counted", async 
 
 test("switched off, it uses sample data and never calls Google", async () => {
   const calls = fakeGoogle();
-  const answer = await calculate(pair, false, { apiKey: "test", command: counter().command });
-  assert.ok(answer.ok);
-  assert.equal(answer.result.source, "sample");
+  assert.ok((await calculate(PAIR, MEET_AT, null)).ok);
   assert.equal(calls.length, 0);
-});
-
-test("when Google fails, people are told and no location is logged", async () => {
-  const logs: string[] = [];
-  console.error = (...parts) => void logs.push(parts.join(" "));
-  fakeGoogle(500);
-  const answer = await calculate(pair, true, { apiKey: "test", command: counter().command });
-  assert.deepEqual(answer, { ok: false, status: 503, message: UNAVAILABLE_MESSAGE });
-  assert.doesNotMatch(logs.join(), /soho|chelsea|40\.|73\.|74\./i);
 });
 
 test("requests ask for the right kind of trip and time", () => {
@@ -138,14 +116,4 @@ test("requests ask for the right kind of trip and time", () => {
 test("a spot with no route is left out", () => {
   const trips = readResponse([{ destinationIndex: 1, condition: "ROUTE_NOT_FOUND" }, { condition: "ROUTE_EXISTS", duration: "90s" }], 2);
   assert.deepEqual(trips, [{ minutes: 2, miles: 0 }, null]);
-});
-
-test("bad requests are turned away", () => {
-  const good = { people: pair.people, meetAt: "2027-01-08T00:00:00Z" };
-  assert.ok(readQuestion(good, NOW));
-  assert.equal(readQuestion(null, NOW), null);
-  assert.equal(readQuestion({ ...good, meetAt: "soon" }, NOW), null);
-  assert.equal(readQuestion({ ...good, meetAt: "2028-01-08T00:00:00Z" }, NOW), null);
-  assert.equal(readQuestion({ ...good, people: Array(8).fill(pair.people[0]) }, NOW), null);
-  assert.equal(readQuestion({ ...good, people: [pair.people[0], { from: "mars", mode: "car" }] }, NOW), null);
 });

@@ -1,20 +1,20 @@
-import Link from "next/link";
+import type { Metadata } from "next";
+import { EventPage } from "@/components/EventPage";
+import { Shell } from "@/components/Shell";
+import { isLive } from "@/lib/server-config";
 
-/** Where a share link lands until events are stored somewhere everyone can reach. */
-export default function SharedEventPage() {
+/** What the link looks like in a group chat. Says nothing about who's in the group. */
+export const metadata: Metadata = {
+  title: "Help find a fair place to meet | Midpoint Finder",
+  description: "Add where you're coming from, and we'll find a spot that's fair for everyone.",
+  robots: { index: false, follow: false },
+};
+
+export default async function SharedEventPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
   return (
-    <>
-      <header className="nav">
-        <Link className="wordmark" href="/">Midpoint Finder</Link>
-      </header>
-      <main>
-        <h1>This link doesn&rsquo;t work yet</h1>
-        <p className="lead">
-          This is an early version, and events only exist in the browser that made them. You can
-          start a sample event of your own instead.
-        </p>
-        <Link className="button primary" href="/">Go to the start page</Link>
-      </main>
-    </>
+    <Shell>
+      <EventPage key={code} code={code} live={isLive()} />
+    </Shell>
   );
 }

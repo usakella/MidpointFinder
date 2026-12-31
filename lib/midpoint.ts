@@ -13,10 +13,10 @@ export function sampleTrips(people: Traveler[]): TripTable {
 }
 
 export function findMidpoint(people: Traveler[], table = sampleTrips(people)): Winner<NeighborhoodId> {
-  // Staying in your own neighborhood still takes a few minutes, whatever the source says.
+  // Google isn't asked about trips within someone's own neighborhood, so use a short local trip.
   const options = NEIGHBORHOODS.map((n, column) => ({
     spot: n.id,
-    trips: people.map((p, row) => (p.from === n.id ? getTrip(p.from, n.id, p.mode) : table[row][column])),
+    trips: people.map((p, row) => table[row][column] ?? (p.from === n.id ? getTrip(p.from, n.id, p.mode) : null)),
   }));
   // A spot someone can't get to isn't a fair meeting spot.
   const reachable = options.filter(
@@ -25,11 +25,14 @@ export function findMidpoint(people: Traveler[], table = sampleTrips(people)): W
   return pickFairest(reachable);
 }
 
-/** One plain sentence saying why this spot won. */
-export function explain(winner: Winner<NeighborhoodId>): string {
+/**
+ * One plain sentence saying why this spot won. Leave out the times for anything
+ * we save, because Google doesn't allow storing them.
+ */
+export function explain(winner: Winner<NeighborhoodId>, withTimes = true): string {
   const name = getNeighborhood(winner.spot).name;
   const longest = formatMinutes(winner.longest);
-  const start = `${name} won because its longest trip, ${longest}, is as short as possible`;
+  const start = `${name} won because its longest trip${withTimes ? `, ${longest},` : ""} is as short as possible`;
 
   if (winner.decidedBy === "fastest") {
     return `${start}, and everyone's trips are within ${SETTINGS.fineGap} minutes of each other.`;
@@ -38,5 +41,5 @@ export function explain(winner: Winner<NeighborhoodId>): string {
     return `${start}, and no more even spot was worth the extra travel.`;
   }
   const fastest = getNeighborhood(winner.fastestSpot).name;
-  return `${name} won because trips there are more even than at ${fastest}, the fastest spot, and its longest trip (${longest}) is no more than ${SETTINGS.allowance} minutes longer.`;
+  return `${name} won because trips there are more even than at ${fastest}, the fastest spot, and its longest trip${withTimes ? ` (${longest})` : ""} is no more than ${SETTINGS.allowance} minutes longer.`;
 }

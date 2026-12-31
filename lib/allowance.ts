@@ -6,8 +6,8 @@ import { NEIGHBORHOODS } from "./neighborhoods.ts";
  * reached, the answer is no and Google is never called.
  */
 
-/** One lookup per meeting spot, except the person's own neighborhood, which needs none. */
-export const LOOKUPS_PER_PERSON = NEIGHBORHOODS.length - 1;
+/** The most one person can use: one lookup per meeting spot. Picking from the list uses one less. */
+export const LOOKUPS_PER_PERSON = NEIGHBORHOODS.length;
 /**
  * Google's smallest free allowance we use is 5,000 lookups (cars in traffic).
  * This number is fixed on purpose: adding neighborhoods means fewer people, never a bill.

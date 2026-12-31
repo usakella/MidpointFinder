@@ -1,85 +1,154 @@
 "use client";
 
 import { useState } from "react";
+import { findMidpoint, removePerson } from "@/lib/client";
+import type { EventView, Member, PersonView, Times } from "@/lib/event-types";
 import { MODE_LABELS } from "@/lib/format";
-import { getNeighborhood, type NeighborhoodId } from "@/lib/neighborhoods";
+import { getNeighborhood } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
-import { addPerson, determineMidpoint, removePerson, type MeetupEvent } from "@/lib/store";
-import type { Mode } from "@/lib/travel";
 import { Badge } from "./Lines";
-import { ModePicker, NeighborhoodOptions, TripForm } from "./TripForm";
+import { AddSomeoneForm, TripForm } from "./TripForm";
 
-export function Lobby({ event, live }: { event: MeetupEvent; live: boolean }) {
+function startLabel(p: PersonView): string {
+  const name = getNeighborhood(p.neighborhood).name;
+  return p.start === "phone" ? `Near ${name}` : name;
+}
+
+export function Lobby({ event, live, onChange, onTimes }: {
+  event: EventView;
+  live: boolean;
+  onChange: (event: EventView, member?: Member | null) => void;
+  onTimes: (times: Times | null) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The name typed into the sample friend form but not added yet. */
+  /** A name the organizer typed for someone else but hasn't added yet. */
   const [draft, setDraft] = useState("");
 
-  async function calculate() {
+  const { you, people, size, organizer } = event;
+  const joined = people.length;
+  const full = joined >= size;
+  const me = people.find((p) => p.id === you?.id);
+  const expired = people.filter((p) => p.start === "expired");
+
+  async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
-    setError(await determineMidpoint());
+    try {
+      await action();
+    } catch (e) {
+      setError((e as Error).message);
+    }
     setBusy(false);
   }
 
-  const joined = event.people.length;
-  const missing = event.size - joined;
-  const full = missing <= 0;
-  const organizerAdded = event.people.some((p) => p.role === "organizer");
-  const ready = organizerAdded && joined >= 2;
+  const find = () =>
+    run(async () => {
+      setConfirming(false);
+      const { event: next, times } = await findMidpoint(event.code);
+      onTimes(times);
+      onChange(next);
+    });
+
+  const remove = (id: string) => run(async () => onChange((await removePerson(event.code, id)).event));
 
   return (
     <div className="stack">
-      <h1>Gather your group</h1>
-      <p>Meeting {formatMeetingTime(event.meetAt)}</p>
+      <div className="stack-small">
+        <h1>{you?.organizer ? "Gather your group" : `${organizer} wants to meet up`}</h1>
+        <p>Meeting {formatMeetingTime(event.meetAt)}</p>
+      </div>
 
-      <ShareLink code={event.code} />
+      {you?.organizer && <ShareLink code={event.code} />}
 
       <section className="stack-small" aria-labelledby="joined">
-        <h2 id="joined" aria-live="polite">{joined} of {event.size} joined</h2>
-        {joined === 0 ? (
-          <p className="hint">Nobody has added a trip yet.</p>
-        ) : (
-          <ul className="people">
-            {event.people.map((p, i) => (
-              <li key={p.id}>
-                <Badge name={p.name} index={i} />
-                <span>
-                  <strong>{p.name}{p.role === "organizer" ? " (you)" : ""}</strong>
-                  <small>{getNeighborhood(p.from).name}, {MODE_LABELS[p.mode].toLowerCase()}</small>
-                </span>
-                <button className="text-button" onClick={() => removePerson(p.id)} aria-label={`Remove ${p.name}`}>
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
+        <h2 id="joined" aria-live="polite">{joined} of {size} joined</h2>
+        {joined === 0 && <p className="hint">Nobody has added a trip yet.</p>}
+        <ul className="people">
+          {people.map((p, i) => (
+            <li key={p.id}>
+              <Badge name={p.name} index={i} />
+              <span>
+                <strong>{p.name}{p.id === you?.id ? " (you)" : ""}</strong>
+                <small>{startLabel(p)}, {MODE_LABELS[p.mode].toLowerCase()}</small>
+              </span>
+              {p.id === you?.id ? (
+                <button className="text-button" onClick={() => setEditing(true)} disabled={busy}>Change</button>
+              ) : (
+                you?.organizer && (
+                  <button className="text-button" onClick={() => remove(p.id)} disabled={busy} aria-label={`Remove ${p.name}`}>
+                    Remove
+                  </button>
+                )
+              )}
+            </li>
+          ))}
+        </ul>
+        {expired.length > 0 && (
+          <p className="notice">
+            {expired.length === joined ? "Everyone's" : `${expired.map((p) => (p.id === you?.id ? "Your" : `${p.name}'s`)).join(" and ")}`} shared
+            location has been deleted because it got old. We&rsquo;ll use the middle of the neighborhood
+            instead.{me?.start === "expired" && " Tap Change to share yours again."}
+          </p>
         )}
       </section>
 
-      {!organizerAdded &&
-        (full ? (
-          <p className="hint">This group is full. Remove someone to add your own trip.</p>
+      {(!me || editing) &&
+        (me || !full ? (
+          <TripForm
+            key={me ? "change" : "add"}
+            code={event.code}
+            name={you?.organizer ? organizer : undefined}
+            trip={me}
+            live={live}
+            onJoined={(next, member) => {
+              setEditing(false);
+              onChange(next, member);
+            }}
+            onCancel={me ? () => setEditing(false) : undefined}
+          />
         ) : (
-          <TripForm name={event.organizer} live={live} />
+          <p className="notice">
+            {you?.organizer ? "Your group is full. Remove someone to add your own trip." : `This group is full. Ask ${organizer} to make room if you should be in it.`}
+          </p>
         ))}
 
-      <SampleFriends key={joined} event={event} full={full} onDraft={setDraft} />
+      {you?.organizer && !full && (
+        <AddSomeoneForm code={event.code} onDraft={setDraft} onJoined={(next) => onChange(next)} />
+      )}
 
-      <div className="stack-small">
-        <button className="button primary" disabled={!ready || busy} onClick={calculate}>
-          {busy ? "Comparing trips…" : "Determine the midpoint"}
-        </button>
-        {error && <p className="error" role="alert">{error}</p>}
-        {!organizerAdded && <p className="hint">{event.organizer}, add your own trip first so you&rsquo;re counted.</p>}
-        {organizerAdded && joined < 2 && <p className="hint">You need at least two people to compare trips.</p>}
-        {ready && !full && !error && (
-          <p className="hint">
-            This will count {joined} of {event.size} people.{" "}
-            {draft ? `${draft} isn't added yet. Tap "Add sample friend" to count them.` : "Anyone who hasn't joined is left out."}
-          </p>
-        )}
-      </div>
+      {you && (
+        <div className="stack-small">
+          {error && <p className="error" role="alert">{error}</p>}
+          {confirming && you.canFind ? (
+            <div className="card stack-small" role="group" aria-labelledby="confirm">
+              <h2 id="confirm">Is everyone&rsquo;s info right?</h2>
+              <p>
+                {full ? `This counts all ${joined} people.` : `This counts ${joined} of ${size} people. Anyone who hasn't joined is left out.`}{" "}
+                {draft && `${draft} isn't added yet. `}
+                Nobody can change their trip after this.
+              </p>
+              <button className="button primary" onClick={find}>Yes, find the midpoint</button>
+              <button className="button" onClick={() => setConfirming(false)}>Not yet</button>
+            </div>
+          ) : (
+            <button className="button primary" disabled={!you.canFind || busy} onClick={() => setConfirming(true)}>
+              {busy ? "One moment…" : "Find the midpoint"}
+            </button>
+          )}
+          {!you.canFind && (
+            <p className="hint">
+              {you.organizer
+                ? me
+                  ? "You need at least two people to compare trips."
+                  : `${organizer}, add your own trip first so you're counted.`
+                : `Once everyone has joined, anyone can find the midpoint. ${organizer} can do it sooner.`}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -87,13 +156,22 @@ export function Lobby({ event, live }: { event: MeetupEvent; live: boolean }) {
 function ShareLink({ code }: { code: string }) {
   const [status, setStatus] = useState("");
   const link = `${window.location.origin}/e/${code}`;
+  const canShare = typeof navigator.share === "function";
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setStatus("Link copied.");
+      setStatus("Link copied. ");
     } catch {
-      setStatus("Couldn't copy. Press and hold the link to copy it.");
+      setStatus("Couldn't copy. Press and hold the link to copy it. ");
+    }
+  }
+
+  async function share() {
+    try {
+      await navigator.share({ title: "Help find a fair place to meet", url: link });
+    } catch {
+      // They closed the share menu.
     }
   }
 
@@ -103,73 +181,11 @@ function ShareLink({ code }: { code: string }) {
         <code>{link}</code>
         <button className="button" onClick={copy}>Copy</button>
       </div>
+      {canShare && <button className="button" onClick={share}>Send to your friends</button>}
       <p className="hint" role="status">
-        {status} This link doesn&rsquo;t work for other people yet. Add sample friends below instead.
+        {status}Anyone with this link can join and see names and neighborhoods. Keep using this
+        browser, because it&rsquo;s how we know you&rsquo;re the organizer.
       </p>
     </section>
-  );
-}
-
-const SUGGESTIONS: { name: string; from: NeighborhoodId; mode: Mode }[] = [
-  { name: "Maya", from: "upper-west-side", mode: "subway" },
-  { name: "Theo", from: "downtown-brooklyn", mode: "subway" },
-  { name: "Priya", from: "long-island-city", mode: "car" },
-  { name: "Sam", from: "east-village", mode: "walk" },
-  { name: "Lena", from: "fidi", mode: "subway" },
-  { name: "Omar", from: "upper-east-side", mode: "car" },
-  { name: "Jo", from: "chelsea", mode: "walk" },
-];
-
-function SampleFriends({ event, full, onDraft }: { event: MeetupEvent; full: boolean; onDraft: (name: string) => void }) {
-  const next = SUGGESTIONS.find((s) => !event.people.some((p) => p.name === s.name)) ?? SUGGESTIONS[0];
-  const [name, setName] = useState(next.name);
-  const [from, setFrom] = useState<NeighborhoodId>(next.from);
-  const [mode, setMode] = useState<Mode>(next.mode);
-
-  return (
-    <form
-      className="testing stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!name.trim()) return;
-        addPerson({ name: name.trim(), from, mode, role: "sample" });
-        onDraft("");
-      }}
-    >
-      <div>
-        <h2>Add a sample friend</h2>
-        <p className="hint">Testing tool. Stands in for friends joining from their own phones.</p>
-      </div>
-      {full ? (
-        <p>Your group of {event.size} is full. Remove someone to try a different friend.</p>
-      ) : (
-        <>
-          <div className="pair">
-            <label className="field">
-              Name
-              <input value={name} onChange={(e) => {
-                  setName(e.target.value);
-                  onDraft(e.target.value.trim());
-                }}
-                required
-                maxLength={30}
-                autoComplete="off"
-              />
-            </label>
-            <label className="field">
-              Neighborhood
-              <select value={from} onChange={(e) => {
-                  setFrom(e.target.value as NeighborhoodId);
-                  onDraft(name.trim());
-                }}>
-                <NeighborhoodOptions />
-              </select>
-            </label>
-          </div>
-          <ModePicker mode={mode} onChange={setMode} name="sample-mode" legend="How are they getting there?" />
-          <button className="button" disabled={!name.trim()}>Add sample friend</button>
-        </>
-      )}
-    </form>
   );
 }

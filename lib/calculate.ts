@@ -1,6 +1,7 @@
 import { reserve, type Command } from "./allowance.ts";
 import { fetchAllTrips, lookupsFor } from "./google.ts";
 import { explain, findMidpoint, sampleTrips, type Traveler, type TripTable } from "./midpoint.ts";
+import type { DecidedBy } from "./fairness.ts";
 import type { NeighborhoodId } from "./neighborhoods.ts";
 import type { Point } from "./start.ts";
 import type { Trip } from "./travel.ts";
@@ -10,6 +11,7 @@ export type Person = Traveler & { exact?: Point };
 
 export type Calculation = {
   spot: NeighborhoodId;
+  decidedBy: DecidedBy;
   /** Safe to save: has no travel times in it. */
   reason: string;
   /** Show these once and never save them. */
@@ -59,6 +61,7 @@ function answer(people: Person[], table: TripTable): Answer {
     ok: true,
     result: {
       spot: winner.spot,
+      decidedBy: winner.decidedBy,
       reason: explain(winner, false),
       reasonWithTimes: explain(winner),
       trips: winner.trips,

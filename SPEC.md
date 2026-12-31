@@ -13,7 +13,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 7. Everyone sees the midpoint, why it was chosen, and each person's neighborhood and way of travelling. The person who found it also sees everyone's travel time and distance, rounded to 5 minutes and half a mile. Everyone gets a button that opens their own route in Google Maps.
 8. The event locks. Nobody can join, leave or change their trip.
 9. Everyone sees "What are you looking to do in this area?" with "Grab drinks", "Eat at a restaurant" and "Do an activity". Each opens a Google Maps search at the midpoint. A list of the top 5 or 6 places comes later.
-10. Everyone is asked "Does this spot feel fair?"
+10. Everyone is asked "Does this spot feel fair?" If they say no, they can pick a neighborhood that would have been better.
 11. To start over, people tap "Find new midpoint" in the navigation bar.
 
 ## What makes a midpoint fair
@@ -45,7 +45,8 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## Knowing it works
 - Count links created, people joined, midpoints found, fairness answers and failures by cause, per day.
-- Store totals only, never names, locations or links. Read them from the database, not from a page on the site.
+- Save each fairness answer with the midpoint, the group size, the ways of travelling, the step of the rule that decided it, and any better spot they suggested.
+- Never store names, starting neighborhoods, links or travel times with either. Read them from the database, not from a page on the site.
 
 ## Later versions, not now
 A list of real places near the midpoint, accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, a chatbot for choosing what to do, and suggesting when to walk instead of taking the subway, or the other way round.

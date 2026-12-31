@@ -1,4 +1,5 @@
 import type { EventView, Member, Times } from "./event-types.ts";
+import type { NeighborhoodId } from "./neighborhoods.ts";
 
 /** How the browser talks to the server. */
 
@@ -63,5 +64,6 @@ export const removePerson = (code: string, id: string) =>
   send<{ event: EventView }>(`${at(code)}/remove`, code, { id });
 export const findMidpoint = (code: string) =>
   send<{ event: EventView; times: Times | null }>(`${at(code)}/midpoint`, code, {});
-export const sendFeedback = (code: string, fair: boolean) => send<object>(`${at(code)}/feedback`, code, { fair });
+export const sendFeedback = (code: string, answer: { fair: boolean } | { better: NeighborhoodId }) =>
+  send<object>(`${at(code)}/feedback`, code, answer);
 export const getStatus = () => send<{ peopleLeft: number | null }>("/api/status");

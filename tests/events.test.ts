@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 import { LIMIT_MESSAGE, MONTHLY_LOOKUPS, monthKey } from "../lib/allowance.ts";
 import type { Member } from "../lib/event-types.ts";
-import { answerFairness, createEvent, findEventMidpoint, joinEvent, removePerson, viewEvent } from "../lib/events.ts";
+import { answerFairness, createEvent, findEventMidpoint, joinEvent, removePerson, suggestBetter, viewEvent } from "../lib/events.ts";
 import { memoryDb } from "../lib/memory-db.ts";
 import { toNewYork } from "../lib/new-york-time.ts";
 import { count, statsKey } from "../lib/stats.ts";
@@ -250,15 +250,64 @@ test("bad details are turned away", async () => {
   await fails(viewEvent(db, "../../etc", null, now), 404);
 });
 
+const WHEN = new Date("2027-01-05T17:00:00Z");
+const savedAnswers = async (key = "feedback:2027-01") =>
+  ((await db("HGETALL", key)) as string[]).filter((_, i) => i % 2 === 1).map((v) => JSON.parse(v));
+
 test("each person's fairness answer counts once", async () => {
   const { code, member: ana } = await make(2);
   await join(code, ana);
   await join(code, null);
-  await fails(answerFairness(db, code, ana), 403);
+  await fails(answerFairness(db, code, ana, true, true, WHEN), 403);
   await findEventMidpoint(db, code, ana, null);
-  assert.equal(await answerFairness(db, code, ana), true);
-  assert.equal(await answerFairness(db, code, ana), false);
-  await fails(answerFairness(db, code, null), 403);
+  assert.equal(await answerFairness(db, code, ana, true, true, WHEN), true);
+  assert.equal(await answerFairness(db, code, ana, false, true, WHEN), false);
+  await fails(answerFairness(db, code, null, true, true, WHEN), 403);
+  assert.deepEqual((await savedAnswers()).map((a) => a.fair), [true]);
+});
+
+test("a saved answer describes the group but not who's in it or where they started", async () => {
+  const { code, member: ana } = await make(4);
+  await join(code, ana, { name: "Ana", point: HOME });
+  await join(code, null, { name: "Sam", neighborhood: "williamsburg", mode: "car" });
+  await findEventMidpoint(db, code, ana, GOOGLE);
+  const { spot } = (await viewEvent(db, code, ana, now)).result!;
+  await answerFairness(db, code, ana, false, true, WHEN);
+  const better = spot === "soho" ? "chelsea" : "soho";
+  await suggestBetter(db, code, ana, better);
+  const [answer, ...others] = await savedAnswers();
+  assert.equal(others.length, 0);
+  assert.deepEqual(Object.keys(answer).sort(), ["better", "car", "fair", "midpoint", "people", "subway", "walking", "won"]);
+  assert.deepEqual([answer.people, answer.subway, answer.car, answer.walking], [2, 1, 1, 0]);
+  assert.equal(answer.better, better === "soho" ? "SoHo" : "Chelsea");
+  assert.doesNotMatch(JSON.stringify(await db("HGETALL", "feedback:2027-01")), new RegExp(`Ana|Sam|Kips Bay|min|${code}`));
+});
+
+test("a better spot needs a no first, from someone in the group, and a different neighborhood", async () => {
+  const { code, member: ana } = await make(2);
+  await join(code, ana);
+  const { member: sam } = await join(code, null);
+  await findEventMidpoint(db, code, ana, null);
+  const { spot } = (await viewEvent(db, code, ana, now)).result!;
+  await fails(suggestBetter(db, code, ana, "midtown"), 409);
+  await answerFairness(db, code, ana, true, true, WHEN);
+  await fails(suggestBetter(db, code, ana, "midtown"), 409);
+  await answerFairness(db, code, sam, false, true, WHEN);
+  await fails(suggestBetter(db, code, sam, spot), 400);
+  await fails(suggestBetter(db, code, sam, "mars"), 400);
+  await fails(suggestBetter(db, code, null, "midtown"), 403);
+  assert.equal((await savedAnswers()).some((a) => a.better), false);
+});
+
+test("events made before this change still work", async () => {
+  const { code, member: ana } = await make(2);
+  await join(code, ana);
+  const { member: sam } = await join(code, null);
+  await db("HSET", `event:${code}`, "answered:organizer", "1", "result", JSON.stringify({ spot: "soho", reason: "SoHo won.", foundBy: "Ana", counted: ["organizer", sam!.id] }));
+  assert.equal((await viewEvent(db, code, ana, now)).you?.answered, true);
+  await fails(suggestBetter(db, code, ana, "midtown"), 409);
+  assert.equal(await answerFairness(db, code, sam, false, false, WHEN), true);
+  assert.equal((await savedAnswers("feedback-test:2027-01"))[0].won, "unknown");
 });
 
 test("daily counts use New York days and keep test and public apart", async () => {

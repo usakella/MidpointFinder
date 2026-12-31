@@ -42,7 +42,13 @@ In the Upstash command line, for the month you want:
 HGETALL stats:2027-01
 ```
 
-Use `stats-test:2027-01` for the private test link.
+To read the answers to "Does this spot feel fair?":
+
+```
+HGETALL feedback:2027-01
+```
+
+Use `stats-test:2027-01` and `feedback-test:2027-01` for the private test link.
 
 For daily and weekly tables, create a file called `.env.local` in this folder with the two values below. It is never sent to GitHub. Then run `npm run stats`, or `npm run stats -- test` for the test link.
 

@@ -48,6 +48,7 @@ export function memoryDb(now: () => number = Date.now): Command & { keys: () => 
       case "HSET":
         for (let i = 0; i < args.length; i += 2) hash(key).set(args[i], args[i + 1]);
         return args.length / 2;
+      case "HGET": return get(key) ? (hash(key).get(args[0]) ?? null) : null;
       case "HSETNX":
         if (hash(key).has(args[0])) return 0;
         hash(key).set(args[0], args[1]);

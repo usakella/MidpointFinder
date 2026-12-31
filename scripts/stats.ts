@@ -5,6 +5,7 @@
  */
 import { monthKey, MONTHLY_LOOKUPS } from "../lib/allowance.ts";
 import { toNewYork } from "../lib/new-york-time.ts";
+import type { FeedbackEntry } from "../lib/stats.ts";
 
 const url = process.env.KV_REST_API_URL;
 const token = process.env.KV_REST_API_READ_ONLY_TOKEN;
@@ -38,6 +39,16 @@ for (const month of new Set(days.map((d) => d.slice(0, 7)))) {
   }
 }
 
+const answers = [];
+for (const month of new Set(days.map((d) => d.slice(0, 7)))) {
+  const flat = (await read("HGETALL", `${prefix.replace("stats", "feedback")}:${month}`)) as string[];
+  for (let i = 0; i < flat.length; i += 2) {
+    const { fair, better, ...rest } = JSON.parse(flat[i + 1]) as FeedbackEntry;
+    answers.push({ day: `${month}-${flat[i].slice(0, 2)}`, fair: fair ? "yes" : "no", ...rest, better: better ?? "" });
+  }
+}
+answers.sort((a, b) => b.day.localeCompare(a.day));
+
 const used = Number((await read("GET", monthKey(new Date()))) ?? 0);
 console.log(`\n${prefix === "stats" ? "Public site" : "Private test link"}, New York days`);
 console.log("\nLast 7 days");
@@ -52,4 +63,6 @@ for (let w = 0; w < 4; w++) {
   weeks[`${week[6]} to ${week[0]}`] = total;
 }
 console.table(weeks);
+console.log("Does this spot feel fair?");
+console.table(answers);
 console.log(`Google lookups this month: ${used} of ${MONTHLY_LOOKUPS}, test and public together\n`);

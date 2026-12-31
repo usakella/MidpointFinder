@@ -2,10 +2,11 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { LIMIT_MESSAGE, type Command } from "./allowance.ts";
 import { MAX_DAYS_AHEAD, calculate, type Person } from "./calculate.ts";
 import type { EventView, Member, Times } from "./event-types.ts";
-import { NEIGHBORHOODS, type NeighborhoodId } from "./neighborhoods.ts";
-import { fromNewYork } from "./new-york-time.ts";
+import type { DecidedBy } from "./fairness.ts";
+import { NEIGHBORHOODS, getNeighborhood, type NeighborhoodId } from "./neighborhoods.ts";
+import { fromNewYork, toNewYork } from "./new-york-time.ts";
 import { blurPoint, nearestNeighborhood, type Point } from "./start.ts";
-import type { Stat } from "./stats.ts";
+import { feedbackKey, type FeedbackEntry, type Stat } from "./stats.ts";
 import type { Mode } from "./travel.ts";
 
 /**
@@ -46,8 +47,10 @@ type Stored = {
   fullAt: number | null;
   people: (StoredPerson & { id: string })[];
   tokens: Record<string, string>;
-  answered: Set<string>;
-  result: EventView["result"];
+  /** Where each person's fairness answer is saved, by person. */
+  answered: Map<string, string>;
+  /** Events from before 2026-12-31 may not have decidedBy. */
+  result: (NonNullable<EventView["result"]> & { decidedBy?: DecidedBy }) | null;
 };
 
 const eventKey = (code: string) => `event:${code}`;
@@ -98,12 +101,12 @@ async function load(db: Command, code: string): Promise<Stored> {
 
   const people: Stored["people"] = [];
   const tokens: Stored["tokens"] = {};
-  const answered = new Set<string>();
+  const answered: Stored["answered"] = new Map();
   for (const [field, value] of fields) {
     const [kind, id] = field.split(":");
     if (kind === "person") people.push({ id, ...(JSON.parse(value) as StoredPerson) });
     if (kind === "token") tokens[id] = value;
-    if (kind === "answered") answered.add(id);
+    if (kind === "answered") answered.set(id, value);
   }
   people.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
   return {
@@ -151,7 +154,12 @@ function toView(event: Stored, id: string | null, now: number): EventView {
       mode: p.mode,
       start: !p.sharedAt ? "picked" : now < locationDeletedAt(p.sharedAt, event.fullAt) ? "phone" : "expired",
     })),
-    result: event.result,
+    result: event.result && {
+      spot: event.result.spot,
+      reason: event.result.reason,
+      foundBy: event.result.foundBy,
+      counted: event.result.counted,
+    },
     you: id && {
       id,
       organizer: id === ORGANIZER,
@@ -320,11 +328,11 @@ export async function findEventMidpoint(
       throw new EventError(503, TRY_AGAIN, answer.problem === "google" ? "failed: Google" : "failed: counter");
     }
 
-    const { spot, reason, reasonWithTimes, trips } = answer.result;
+    const { spot, decidedBy, reason, reasonWithTimes, trips } = answer.result;
     const foundBy = event.people.find((p) => p.id === me)?.name ?? event.organizer;
     // Delete locations first, so they're gone even if saving the result fails.
     await db("DEL", ...event.people.map((p) => locationKey(code, p.id)));
-    await db("HSET", eventKey(code), "result", JSON.stringify({ spot, reason, foundBy, counted: people.map((p) => p.id) }));
+    await db("HSET", eventKey(code), "result", JSON.stringify({ spot, decidedBy, reason, foundBy, counted: people.map((p) => p.id) }));
     await db("EXPIREAT", eventKey(code), seconds(eventDeletedAt(event.meetAt, event.createdAt)));
     return { found: true, times: { reason: reasonWithTimes, trips: trips.map((t, i) => ({ id: people[i].id, ...t })) } };
   } finally {
@@ -332,10 +340,53 @@ export async function findEventMidpoint(
   }
 }
 
-/** Counts each person's answer once. True if it's their first. */
-export async function answerFairness(db: Command, code: string, member: Member | null): Promise<boolean> {
+/**
+ * Saves one fairness answer per person, with no names, starting points or event
+ * link. True if it's their first.
+ */
+export async function answerFairness(
+  db: Command,
+  code: string,
+  member: Member | null,
+  fair: boolean,
+  publicSite: boolean,
+  now = new Date(),
+): Promise<boolean> {
   const event = await load(db, code);
   const me = identify(event, member);
   if (!me || !event.result) throw new EventError(403, "Only people in this group can answer.");
-  return (await db("HSETNX", eventKey(code), `answered:${me}`, 1)) === 1;
+
+  const key = feedbackKey(now, publicSite);
+  const field = `${toNewYork(now).slice(8, 10)} ${newSecret(4)}`;
+  if ((await db("HSETNX", eventKey(code), `answered:${me}`, `${key}|${field}`)) !== 1) return false;
+
+  const { spot, decidedBy, counted } = event.result;
+  const group = event.people.filter((p) => counted.includes(p.id));
+  const using = (mode: Mode) => group.filter((p) => p.mode === mode).length;
+  const entry: FeedbackEntry = {
+    fair,
+    midpoint: getNeighborhood(spot).name,
+    people: group.length,
+    subway: using("subway"),
+    car: using("car"),
+    walking: using("walk"),
+    won: decidedBy ?? "unknown",
+  };
+  await db("HSET", key, field, JSON.stringify(entry));
+  return true;
+}
+
+/** Adds the spot someone would have preferred to their "no". */
+export async function suggestBetter(db: Command, code: string, member: Member | null, better: unknown) {
+  const event = await load(db, code);
+  const me = identify(event, member);
+  const spot = NEIGHBORHOODS.find((n) => n.id === better);
+  if (!me || !event.result) throw new EventError(403, "Only people in this group can answer.");
+  if (!spot || spot.id === event.result.spot) throw new EventError(400, "Choose a different neighborhood.");
+
+  const [key, field] = (event.answered.get(me) ?? "").split("|");
+  const saved = field ? ((await db("HGET", key, field)) as string | null) : null;
+  const entry = saved ? (JSON.parse(saved) as FeedbackEntry) : null;
+  if (!entry || entry.fair) throw new EventError(409, "We couldn't add that to your answer.");
+  await db("HSET", key, field, JSON.stringify({ ...entry, better: spot.name }));
 }

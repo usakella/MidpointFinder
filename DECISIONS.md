@@ -188,3 +188,11 @@ The main technical choices for the first slice.
 - **Alternatives:** An analytics service, which gives charts and visitor journeys but sends data about our users to another company.
 - **What we give up:** Charts, alerts, and knowing where people drop out. If the database itself goes down, that failure can't be counted.
 - **What would change our mind:** Needing to know why people leave partway, or missing an outage.
+
+## 23. Save a little context with each fairness answer
+
+- **Choice (2026-12-31):** Save the midpoint, group size, ways of travelling, the step of the rule that decided it, and an optional better spot. Leave out names, starting neighborhoods, event links and travel times.
+- **Why:** A count of "no" answers says something is wrong but not what. This shows patterns, such as big groups or one part of the rule getting more "no" answers.
+- **Alternatives:** Save the whole group, which would let us replay it, but would keep people's starting points for good and Google's times against its rules.
+- **What we give up:** We can't rerun the exact group. Turning a "no" into an eval case still means asking the person about it.
+- **What would change our mind:** Too many "no" answers that we can't explain from the patterns.

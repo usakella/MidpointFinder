@@ -29,13 +29,18 @@ function ModePicker({ mode, onChange, legend }: { mode: Mode; onChange: (m: Mode
   );
 }
 
-function NeighborhoodPicker({ label, value, onChange }: { label: string; value: string; onChange: (id: NeighborhoodId) => void }) {
+export function NeighborhoodPicker({ label, value, onChange, except }: {
+  label: string;
+  value: string;
+  onChange: (id: NeighborhoodId) => void;
+  except?: NeighborhoodId;
+}) {
   return (
     <label className="field">
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value as NeighborhoodId)}>
         <option value="" disabled>Choose one</option>
-        {ALPHABETICAL.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+        {ALPHABETICAL.filter((n) => n.id !== except).map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
       </select>
     </label>
   );

@@ -48,7 +48,7 @@ Estimates only choose which spots to ask Google about. Google's times decide the
 | Trip | Way | Expected | Estimate | Result |
 |---|---|---|---|---|
 | Kips Bay to Williamsburg | Subway | 15 to 25 | 18 | OK |
-| Kips Bay to Williamsburg | Car/Uber | 30 to 40 | 22 | **8 min too short** |
+| Kips Bay to Williamsburg | Car/Uber | 30 to 40 | 19 | **11 min too short** |
 | Kips Bay to Union Square | Subway | 7 to 13 | 12 | OK |
 | Kips Bay to Union Square | Walking | 17 to 23 | 17 | OK |
 | Kips Bay to East Village | Subway | 12 to 18 | 13 | OK |
@@ -62,13 +62,13 @@ Estimates only choose which spots to ask Google about. Google's times decide the
 
 ## Does checking only some of the spots miss a better one?
 
-A simulation with 2,000 made-up groups of 2 to 5. It assumes real times are up to 25% or 40% off our estimates, so it is not proof. The private check page compares real Google times.
+A simulation with 2,000 made-up groups of 2 to 5. It assumes each person's trips out of their borough are all too fast or too slow by up to 25% or 40%, with smaller random errors on top. It is not proof. The private check page compares real Google times.
 
 | Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |
 |---|---|---|---|---|
 | 8 | 618 | 25% | 90% | 4% |
-| 8 | 618 | 40% | 75% | 16% |
-| 12 | 412 | 25% | 96% | 1% |
-| 12 | 412 | 40% | 87% | 7% |
-| 16 | 309 | 25% | 99% | 0% |
-| 16 | 309 | 40% | 94% | 3% |
+| 8 | 618 | 40% | 78% | 11% |
+| 12 | 412 | 25% | 95% | 2% |
+| 12 | 412 | 40% | 86% | 6% |
+| 15 | 330 | 25% | 98% | 1% |
+| 15 | 330 | 40% | 91% | 4% |

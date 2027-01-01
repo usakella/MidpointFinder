@@ -35,11 +35,14 @@ export const ROUTE_CHECKS: KnownTrip[] = [
   { from: "fordham", to: "harlem", mode: "subway" },
 ];
 
-/** Groups spread across the city, to see if checking 12 spots finds the same winner as checking all of them. */
+/**
+ * Groups to compare our shortlist with checking every spot. These are new on purpose:
+ * the first five, run on 2026-12-31, led us to fix the car estimate, so they can't test that fix.
+ */
 export const GROUP_CHECKS: Traveler[][] = [
-  [{ from: "bushwick", mode: "subway" }, { from: "flushing", mode: "subway" }],
-  [{ from: "jersey-city", mode: "subway" }, { from: "astoria", mode: "subway" }],
-  [{ from: "bay-ridge", mode: "subway" }, { from: "fordham", mode: "subway" }, { from: "midtown", mode: "subway" }],
-  [{ from: "forest-hills", mode: "car" }, { from: "harlem", mode: "subway" }, { from: "hoboken", mode: "subway-bus" }],
-  [{ from: "canarsie", mode: "subway" }, { from: "riverdale", mode: "subway-bus" }],
+  [{ from: "bayside", mode: "car" }, { from: "park-slope", mode: "subway" }],
+  [{ from: "riverdale", mode: "car" }, { from: "bushwick", mode: "subway" }, { from: "jersey-city", mode: "subway" }],
+  [{ from: "sheepshead-bay", mode: "car" }, { from: "astoria", mode: "subway" }, { from: "upper-west-side", mode: "subway" }],
+  [{ from: "journal-square", mode: "car" }, { from: "jackson-heights", mode: "subway" }],
+  [{ from: "jamaica", mode: "subway-bus" }, { from: "bed-stuy", mode: "subway" }, { from: "washington-heights", mode: "subway" }],
 ];

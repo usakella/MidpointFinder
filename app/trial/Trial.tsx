@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MeetingTime } from "@/components/MeetingTime";
 import { MODE_LABELS } from "@/lib/format";
+import { SPOTS_CHECKED } from "@/lib/midpoint";
 import { MEETING_SPOTS, getNeighborhood } from "@/lib/neighborhoods";
 import { defaultMeetingTime, fromNewYork } from "@/lib/new-york-time";
 import { GROUP_CHECKS, ROUTE_CHECKS } from "@/lib/trial";
@@ -75,7 +76,7 @@ export function Trial() {
       />
       <Check
         title="Does the shortlist miss a better spot?"
-        about={`Compares checking 12 spots with checking all ${MEETING_SPOTS.length}. Uses about ${groupLookups} lookups, so run it once.`}
+        about={`Compares checking ${SPOTS_CHECKED} spots with checking all ${MEETING_SPOTS.length}. Uses about ${groupLookups} lookups, so run it once.`}
         button="Check the shortlist"
         run={checkShortlist}
         meetAt={meetAt}
@@ -83,7 +84,7 @@ export function Trial() {
         show={(r) =>
           !r ? "No spot everyone can get to"
           : r.short === r.full ? `Same winner: ${r.full}`
-          : `12 spots picked ${r.short}. All spots picked ${r.full}. Longest trip differs by ${Math.abs(r.extraMinutes)} min.`
+          : `${SPOTS_CHECKED} spots picked ${r.short}. All spots picked ${r.full}. The longest trip is ${Math.abs(r.extraMinutes)} min ${r.extraMinutes < 0 ? "shorter" : "longer"} with ${SPOTS_CHECKED}.`
         }
       />
     </>

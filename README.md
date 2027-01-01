@@ -32,7 +32,7 @@ These go in Vercel under Settings, then Environment Variables. Never put them in
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds events, daily counts and the monthly limit |
 | `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
 
-`/trial` shows which trains and buses Google uses, and whether checking 12 spots misses a better one. It is hidden on the public site.
+`/trial` shows which trains and buses Google uses, and whether checking 15 spots misses a better one. It is hidden on the public site.
 
 ## See how it's doing
 

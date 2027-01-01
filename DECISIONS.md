@@ -108,7 +108,7 @@ The main technical choices for the first slice.
 
 ## 13. Stop at 330 people a month so it never costs money
 
-*Updated again 2026-12-31: each person now takes up to 12 lookups, so the limit covers about 410 people. See decision 25.*
+*Updated again 2026-12-31: each person now takes up to 15 lookups, so the limit covers about 330 people. See decision 25.*
 
 *Updated 2026-12-31: a shared phone location needs 16 lookups instead of 15, so the same limit now covers about 310 to 330 people.*
 
@@ -201,18 +201,21 @@ The main technical choices for the first slice.
 - **What we give up:** A neighborhood is less exact than an address, especially in big ones. The 30 spots are our own picks, and some areas have no spot nearby.
 - **What would change our mind:** Groups saying the spot is fair but they'd never go there, or asking for the same missing area.
 
-## 25. Check 12 of the 30 spots for each group
+## 25. Check 15 of the 30 spots for each group
 
-- **Choice (2026-12-31):** Use rough distance estimates to choose the 12 quickest-looking spots, then let Google's times decide between them.
-- **Why:** Checking all 30 would cover about 165 people a month for free. Checking 12 covers about 410.
-- **Alternatives:** Check 8 (about 620 people) or 16 (about 310).
-- **What we give up:** Sometimes a better spot isn't checked. In a simulation where real times were up to 25% off our estimates, the longest trip was no longer in 96% of groups, and over 5 minutes longer in 1%. At 40% off, those were 87% and 7%.
-- **What would change our mind:** The check page on test links showing bigger misses with real Google times.
+- **Choice (changed 2027-01-01, was 12):** Use rough distance estimates to choose the 15 quickest-looking spots, then let Google's times decide between them.
+- **Why:** Checking all 30 would cover about 165 people a month for free. Checking 15 covers about 330.
+- **What changed our mind:** With real Google times, 12 spots found the best one in 4 of 5 groups. For Forest Hills by car, Harlem and Hoboken, it missed the West Village and made the longest trip 12 minutes longer. Our estimate had made long car trips too slow.
+- **Alternatives:** Keep 12 and only fix the car estimate, which still missed that spot. Or spread the 12 spots further apart, which barely helped in the simulation.
+- **What we give up:** About 80 people a month compared with 12, and a better spot can still be missed. The simulation in evals/RESULTS.md estimates how often.
+- **How we avoid fooling ourselves:** The check page now uses five new groups, because the first five shaped this fix.
+- **What would change our mind:** The new groups showing misses of more than 5 minutes, or running out of lookups.
 
 ## 26. Offer "Subway" and "Subway + bus"
 
 - **Choice (2026-12-31):** Keep both, instead of one "Public transit" option. Subway includes PATH.
 - **Why:** Many New Yorkers avoid the bus, but some areas depend on it.
 - **How PATH works:** PATH lists its trains as rail, not subway. For trips that start or end in New Jersey or Staten Island we ask Google for all rail. Everywhere else we ask for subway only, so commuter trains like the LIRR stay out.
-- **What we give up:** One more choice on the form. New Jersey and Staten Island trips could include a commuter train. The Staten Island Ferry isn't something we can ask Google for, so those trips need checking.
-- **What would change our mind:** The check page showing buses in "Subway" trips, or Jersey City trips without PATH.
+- **What we give up:** One more choice on the form. New Jersey and Staten Island trips could include a commuter train. 
+- **What real Google routes showed (2026-12-31):** 10 of 10 as hoped. Both Jersey City area trips used PATH, no "Subway" trip used a bus, and the St. George trip used the ferry.
+- **What would change our mind:** Subway trips that turn out to use buses, or Jersey City trips without PATH.

@@ -38,7 +38,8 @@ export function getTrip(from: NeighborhoodId, to: NeighborhoodId, mode: Mode): T
     if (noFootpath) return null;
     minutes = straight * 24 + (overWater ? 15 : 0);
   } else if (mode === "car") {
-    minutes = 6 + straight * 5 + (overWater ? 5 : 0);
+    // Slow to get going, but long trips use highways, so each extra mile adds less.
+    minutes = 8 + straight * 3.6 + (overWater ? 3 : 0);
   } else {
     const train = 9 + straight * 4.2 + trainExtra(a.borough, b.borough);
     const bus = 10 + straight * 6 + (overWater ? 15 : 0);

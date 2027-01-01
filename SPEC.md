@@ -18,7 +18,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## What makes a midpoint fair
 - Compare trips by travel time only. Distance is shown for information and never affects the choice. (Changed 2026-12-30. The first version also offered "distance only".)
-- Compare a list of 30 possible meeting spots across the five boroughs and Jersey City. For each group, check the 12 that look quickest by rough estimate. People can start anywhere, not just at a meeting spot.
+- Compare a list of 30 possible meeting spots across the five boroughs and Jersey City. For each group, check the 15 that look quickest by rough estimate. People can start anywhere, not just at a meeting spot.
 - The ideal is a spot that is quick and equally far for everyone. When there isn't one, balance speed and fairness, and serve the majority. (Changed 2026-12-30, after talking to people and testing 18 example cases.)
 - Start with the spot where the longest trip is as short as possible. If tied, take the lowest total travel time.
 - If the gap between the longest and shortest trips there is under 15 minutes, that's fair enough. Pick it.
@@ -38,7 +38,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## Travel times and the monthly limit
 - Travel times come from Google Maps for subway, subway + bus, car and walking, planned around the meeting time.
-- Never pay for lookups. Stop at 4,950 a month, which is about 410 people and stays inside Google's free allowance.
+- Never pay for lookups. Stop at 4,950 a month, which is about 330 people and stays inside Google's free allowance.
 - Don't save travel times, because Google doesn't allow it.
 - After that, say "We've reached this month's limit for calculating midpoints. Please try again next month."
 - If we can't tell how much of the limit is left, don't look anything up.

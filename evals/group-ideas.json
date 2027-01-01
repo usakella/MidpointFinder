@@ -1,0 +1,130 @@
+[
+  {
+    "id": 1,
+    "about": "upscale vegetarian and Mexican",
+    "people": [
+      {
+        "person": "S",
+        "wants": [
+          "food"
+        ],
+        "note": "vegetarian + chicken. classy vibe for the restuarant"
+      },
+      {
+        "person": "K",
+        "wants": [
+          "food"
+        ],
+        "note": "vegetarian. high end/bougie resturant"
+      },
+      {
+        "person": "J",
+        "wants": [
+          "food"
+        ],
+        "note": "mexican/venezualan"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "about": "viral coffee and something free",
+    "people": [
+      {
+        "person": "P",
+        "wants": [
+          "coffee"
+        ],
+        "note": "somewhere viral"
+      },
+      {
+        "person": "S",
+        "wants": [
+          "something active"
+        ],
+        "note": "a free concert or musuem or something that's free/cheap"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "about": "wine, food and late-night tea",
+    "people": [
+      {
+        "person": "R",
+        "wants": [
+          "drinks"
+        ],
+        "note": "cute wine bars"
+      },
+      {
+        "person": "S",
+        "wants": [
+          "drinks"
+        ],
+        "note": "somewhere that also serves food cause i'm going to be hungry"
+      },
+      {
+        "person": "K",
+        "wants": [
+          "coffee"
+        ],
+        "note": "any late night spots that have coffee/tea and could also offer food for others"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "about": "wine and food",
+    "people": [
+      {
+        "person": "R",
+        "wants": [
+          "drinks"
+        ],
+        "note": "cute wine bars"
+      },
+      {
+        "person": "S",
+        "wants": [
+          "drinks"
+        ],
+        "note": "somewhere that also serves food cause i'm going to be hungry"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "about": "quiet, cheap and lively",
+    "people": [
+      {
+        "person": "J",
+        "wants": [
+          "food"
+        ],
+        "note": "not loud"
+      },
+      {
+        "person": "S",
+        "wants": [
+          "food"
+        ],
+        "note": ""
+      },
+      {
+        "person": "E",
+        "wants": [
+          "food"
+        ],
+        "note": "super cheap i have a low budget"
+      },
+      {
+        "person": "G",
+        "wants": [
+          "drinks"
+        ],
+        "note": "fun and lively"
+      }
+    ]
+  }
+]

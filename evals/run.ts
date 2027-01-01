@@ -65,7 +65,9 @@ const current = RULES[0];
 /**
  * Would checking more spots change the winner? Real times differ from our estimates,
  * so pretend each trip is up to `error` longer or shorter, and compare the shortlist
- * with all the spots. Seeded, so every run gives the same numbers.
+ * with all the spots. On top of that, all of a person's trips out of their own
+ * borough are off by the same amount, because real mistakes lean one way: our first car estimates were too slow for
+ * every trip into Manhattan, and that hid the best spot from a real group. Seeded, so every run gives the same numbers.
  */
 function shortlistMisses(size: number, error: number, groups = 2000) {
   let seed = 7;
@@ -79,12 +81,15 @@ function shortlistMisses(size: number, error: number, groups = 2000) {
   const extra: number[] = [];
   for (let g = 0; g < groups; g++) {
     const people: Traveler[] = Array.from({ length: 2 + Math.floor(random() * 4) }, () => ({ from: any(NEIGHBORHOODS).id, mode: any(transit) }));
-    const real = people.map((p) =>
-      all.map((spot) => {
+    const real = people.map((p) => {
+      const leaving = (random() * 2 - 1) * error;
+      const home = getNeighborhood(p.from).borough;
+      return all.map((spot) => {
         const trip = getTrip(p.from, spot, p.mode)!;
-        return { ...trip, minutes: Math.round(trip.minutes * (1 - error + random() * 2 * error)) };
-      }),
-    );
+        const shared = getNeighborhood(spot).borough === home ? 0 : leaving;
+        return { ...trip, minutes: Math.round(trip.minutes * (1 + shared + (random() - 0.5) * error)) };
+      });
+    });
     const short = shortlist(people, size);
     const best = findMidpoint(people, all, real)!;
     const picked = findMidpoint(people, short, real.map((row) => short.map((spot) => row[all.indexOf(spot)])))!;
@@ -138,11 +143,11 @@ const lines = [
   "",
   "## Does checking only some of the spots miss a better one?",
   "",
-  "A simulation with 2,000 made-up groups of 2 to 5. It assumes real times are up to 25% or 40% off our estimates, so it is not proof. The private check page compares real Google times.",
+  "A simulation with 2,000 made-up groups of 2 to 5. It assumes each person's trips out of their borough are all too fast or too slow by up to 25% or 40%, with smaller random errors on top. It is not proof. The private check page compares real Google times.",
   "",
   "| Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |",
   "|---|---|---|---|---|",
-  ...[8, 12, 16].flatMap((size) =>
+  ...[8, 12, 15].flatMap((size) =>
     [0.25, 0.4].map((error) => `| ${size} | ${Math.floor(4950 / size)} | ${error * 100}% | ${shortlistMisses(size, error).join(" | ")} |`),
   ),
   "",

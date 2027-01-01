@@ -9,7 +9,7 @@ export type Traveler = { from: NeighborhoodId; mode: Mode };
 export type TripTable = (Trip | null)[][];
 
 /** How many spots we ask Google about for each group. More spots means fewer groups a month. */
-export const SPOTS_CHECKED = 12;
+export const SPOTS_CHECKED = 15;
 
 type Reachable = { spot: SpotId; trips: Trip[] };
 const isReachable = (o: { spot: SpotId; trips: (Trip | null)[] }): o is Reachable => o.trips.every((t) => t !== null);

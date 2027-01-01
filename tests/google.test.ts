@@ -43,8 +43,8 @@ function fakeGoogle(status = 200) {
 const PAIR: Person[] = [{ from: "soho", mode: "car" }, { from: "chelsea", mode: "subway" }];
 const MEET_AT = new Date("2027-01-08T00:00:00Z");
 
-test("the limit is at least 412 people, inside Google's 5,000 free lookups", () => {
-  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 412);
+test("the limit is at least 330 people, inside Google's 5,000 free lookups", () => {
+  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 330);
   assert.ok(MONTHLY_LOOKUPS < 5000);
 });
 
@@ -95,9 +95,9 @@ test("with room left, Google's times decide and every lookup is counted", async 
   assert.equal(answer.result.spot, shortlist(PAIR)[0]);
   assert.equal(answer.result.trips[0].minutes, 10);
   assert.equal(calls.length, 2);
-  // 12 spots each, less their own neighborhood if it made the shortlist.
+  // 15 spots each, less their own neighborhood if it made the shortlist.
   const own = PAIR.filter((p) => shortlist(PAIR).some((s) => s === p.from)).length;
-  assert.equal(db.used, 24 - own);
+  assert.equal(db.used, 30 - own);
   assert.equal(calls.reduce((sum, c) => sum + JSON.parse(c).destinations.length, 0), db.used);
 });
 

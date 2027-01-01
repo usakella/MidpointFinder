@@ -92,6 +92,12 @@ test("two people anywhere in the city get a full shortlist to compare", () => {
   }
 });
 
+test("a long drive in from Queens doesn't hide the Manhattan spots", () => {
+  // Real Google times on 2026-12-31 picked the West Village, which the first estimates left out.
+  const group: Traveler[] = [{ from: "forest-hills", mode: "car" }, { from: "harlem", mode: "subway" }, { from: "hoboken", mode: "subway-bus" }];
+  assert.ok(shortlist(group).includes("west-village"), shortlist(group).join(", "));
+});
+
 test("friends in the same part of the city aren't sent to Manhattan", () => {
   const borough = (...from: string[]) =>
     getNeighborhood(findMidpoint(from.map((f) => ({ from: f, mode: "subway" as const })))!.spot).borough;

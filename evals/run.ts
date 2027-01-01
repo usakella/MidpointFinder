@@ -5,9 +5,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { SETTINGS, pickFairest, score, type Option } from "../lib/fairness.ts";
 import { MODE_LABELS } from "../lib/format.ts";
-import { findMidpoint, shortlist, type Traveler } from "../lib/midpoint.ts";
+import { CLOSE_MILES, SPOTS_CHECKED, candidates, findMidpoint, isOnTheWay, sampleTrips, shortlist, type Traveler } from "../lib/midpoint.ts";
 import { MEETING_SPOTS, NEIGHBORHOODS, getNeighborhood } from "../lib/neighborhoods.ts";
-import { MODES, getTrip } from "../lib/travel.ts";
+import { MODES, getTrip, milesBetween, type Trip } from "../lib/travel.ts";
 import { TRIAL_TRIPS, expectedRange, missBy } from "../lib/trial.ts";
 
 type Spot = "A" | "B";
@@ -62,6 +62,58 @@ const round2 = cases.filter((c) => c.set === "round 2");
 const round3 = cases.filter((c) => c.set === "round 3");
 const current = RULES[0];
 
+/** Groups who start close together. `accept` is null until a person has said which spots make sense. */
+type CloseGroup = { id: string; from: string[]; accept: string[] | null; why: string };
+const closeGroups: CloseGroup[] = JSON.parse(readFileSync(new URL("./close-groups.json", import.meta.url), "utf8"));
+
+function closeGroupRow({ id, from, accept }: CloseGroup): string {
+  const group = from.map((f) => getNeighborhood(f).name).join(" + ");
+  // Don't show the app's answer before a person has given theirs, so it can't sway them.
+  if (!accept) return `| ${id} | ${group} | Waiting for an answer | Hidden until then | |`;
+  const spot = findMidpoint(from.map((f) => ({ from: f, mode: "subway" })))!.spot;
+  return `| ${id} | ${group} | ${accept.map((a) => getNeighborhood(a).name).join(", ")} | ${getNeighborhood(spot).name} | ${accept.includes(spot) ? "Agree" : "**Disagree**"} |`;
+}
+
+/** Made-up close groups: how often is everyone sent out of their way, before and after the common sense rule? */
+function outOfTheWay(error: number, groups = 2000) {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed / 2147483647;
+  };
+  const any = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+  const usual = MEETING_SPOTS.map((s) => s.id as string);
+  const count = { before: 0, after: 0, shorter: 0, longer: 0, most: 0 };
+  for (let g = 0; g < groups; ) {
+    const first = any(NEIGHBORHOODS);
+    const near = NEIGHBORHOODS.filter((n) => milesBetween(n, first) <= CLOSE_MILES);
+    const people: Traveler[] = [first, ...Array.from({ length: 1 + Math.floor(random() * 4) }, () => any(near))].map((n) => ({ from: n.id, mode: "subway" }));
+    const starts = people.map((p) => getNeighborhood(p.from));
+    const apart = Math.max(...starts.flatMap((a) => starts.map((b) => milesBetween(a, b))));
+    if (apart === 0 || apart > CLOSE_MILES) continue;
+    g++;
+    const all = candidates(people);
+    const real = sampleTrips(people, all).map((row, i) =>
+      row.map((t, j) => (t && all[j] !== people[i].from ? { ...t, minutes: Math.max(3, Math.round(t.minutes * (1 + error * (random() * 2 - 1)))) } : t)),
+    );
+    const pick = (spots: string[]) => spots.map((spot) => all.indexOf(spot));
+    // Before: only the 30 usual spots, and only the fairness rule.
+    const old = pickFairest(
+      pick(usual).map((i) => ({ spot: all[i], trips: real.map((row) => row[i]) }))
+        .filter((o): o is Option<string> => (o.trips as (Trip | null)[]).every(Boolean)),
+    );
+    const short = shortlist(people);
+    const now = findMidpoint(people, short, real.map((row) => pick(short).map((i) => row[i])))!;
+    if (!isOnTheWay(people, old.spot)) count.before++;
+    if (!isOnTheWay(people, now.spot)) count.after++;
+    if (now.longest < old.longest) count.shorter++;
+    if (now.longest > old.longest) count.longer++;
+    count.most = Math.max(count.most, now.longest - old.longest);
+  }
+  const percent = (n: number) => `${((100 * n) / groups).toFixed(1)}%`;
+  return [percent(count.before), percent(count.after), percent(count.shorter), percent(count.longer), `${count.most} min`];
+}
+
 /**
  * Would checking more spots change the winner? Real times differ from our estimates,
  * so pretend each trip is up to `error` longer or shorter, and compare the shortlist
@@ -76,11 +128,11 @@ function shortlistMisses(size: number, error: number, groups = 2000) {
     return seed / 2147483647;
   };
   const any = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
-  const all = MEETING_SPOTS.map((s) => s.id);
   const transit = MODES.filter((m) => m !== "walk");
   const extra: number[] = [];
   for (let g = 0; g < groups; g++) {
     const people: Traveler[] = Array.from({ length: 2 + Math.floor(random() * 4) }, () => ({ from: any(NEIGHBORHOODS).id, mode: any(transit) }));
+    const all = candidates(people);
     const real = people.map((p) => {
       const leaving = (random() * 2 - 1) * error;
       const home = getNeighborhood(p.from).borough;
@@ -124,6 +176,20 @@ const lines = [
   "",
   "The app rule was written after rounds 1 and 2, and before round 3. Round 3 is its only fair test so far.",
   "Every answer comes from one person.",
+  "",
+  "## Do close groups get a sensible spot?",
+  "",
+  "Everyone takes the subway. This uses our rough estimates, because Google's times can't be saved. The private check page runs some of these with Google.",
+  "",
+  "| Case | Group | Spots that make sense | App picks | Result |",
+  "|---|---|---|---|---|",
+  ...closeGroups.map(closeGroupRow),
+  "",
+  `A simulation with 2,000 made-up groups of 2 to 5 who all start within ${CLOSE_MILES} miles of each other, checking ${SPOTS_CHECKED} spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the 30 usual spots.`,
+  "",
+  "| Times off by | Out of the way, before | Out of the way, now | Longest trip got shorter | Got longer | Most added |",
+  "|---|---|---|---|---|---|",
+  ...[0.25, 0.4].map((error) => `| ${error * 100}% | ${outOfTheWay(error).join(" | ")} |`),
   "",
   "## Are our rough estimates right?",
   "",

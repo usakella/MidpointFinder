@@ -7,7 +7,8 @@ import { getNeighborhood, type Borough, type NeighborhoodId } from "./neighborho
  */
 
 export type Mode = "subway" | "subway-bus" | "car" | "walk";
-export type Trip = { minutes: number; miles: number };
+/** `onFoot` is set when someone who picked a train or bus would get there sooner by walking. */
+export type Trip = { minutes: number; miles: number; onFoot?: true };
 export const MODES: Mode[] = ["subway", "subway-bus", "car", "walk"];
 
 /** Getting around inside one neighborhood. */
@@ -25,11 +26,21 @@ function trainExtra(a: Borough, b: Borough): number {
   return 8;
 }
 
+/** In a straight line. Longitude lines are closer together than latitude lines this far north. */
+export const milesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
+  Math.hypot((a.lat - b.lat) * 69, (a.lng - b.lng) * 52.3);
+
+/** The quicker of the two, marked if that's walking. */
+export function quicker(ride: Trip | null, walk: Trip | null): Trip | null {
+  if (!walk || (ride && ride.minutes <= walk.minutes)) return ride;
+  return { ...walk, onFoot: true };
+}
+
 /** Null when there's no sensible way to make the trip, like walking across the Hudson. */
 export function getTrip(from: NeighborhoodId, to: NeighborhoodId, mode: Mode): Trip | null {
   if (from === to) return LOCAL_TRIP;
   const [a, b] = [getNeighborhood(from), getNeighborhood(to)];
-  const straight = Math.hypot((a.lat - b.lat) * 69, (a.lng - b.lng) * 52.3);
+  const straight = milesBetween(a, b);
   const overWater = a.borough !== b.borough && !(LONG_ISLAND.includes(a.borough) && LONG_ISLAND.includes(b.borough));
   const noFootpath = a.borough !== b.borough && [a.borough, b.borough].some((x) => x === "New Jersey" || x === "Staten Island");
 

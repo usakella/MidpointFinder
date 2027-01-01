@@ -35,6 +35,15 @@ export const ROUTE_CHECKS: KnownTrip[] = [
   { from: "fordham", to: "harlem", mode: "subway" },
 ];
 
+/** Friends who start close together. Shows whether Google's real times still give a spot near them. */
+export const CLOSE_CHECKS: Traveler[][] = [
+  [{ from: "kips-bay", mode: "subway" }, { from: "midtown", mode: "subway" }],
+  [{ from: "east-village", mode: "subway" }, { from: "west-village", mode: "subway" }],
+  [{ from: "upper-east-side", mode: "subway" }, { from: "upper-west-side", mode: "subway" }],
+  [{ from: "williamsburg", mode: "subway" }, { from: "greenpoint", mode: "subway" }],
+  [{ from: "jersey-city", mode: "subway" }, { from: "hoboken", mode: "subway" }],
+];
+
 /**
  * Groups to compare our shortlist with checking every spot. These are new on purpose:
  * the first five, run on 2026-12-31, led us to fix the car estimate, so they can't test that fix.

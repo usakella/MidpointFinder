@@ -1,8 +1,33 @@
 # Decisions
 
-The main technical choices for the first slice.
+What we chose for each version of Midpoint Finder, why, and what we gave up. Older choices stay here after they change, so the reasons aren't lost.
 
-**Status: approved on 2026-12-29.**
+## How the app got here
+
+| Date | Version | What changed | Where it is now |
+|---|---|---|---|
+| 2026-12-29 | First slice | Sample data in one browser tab, to test the flow and the fairness rule (1 to 10) | Replaced |
+| 2026-12-30 | Time, not distance | Compare trips by time only, with a new fairness rule tested on 18 cases (3, 11, 15) | Public |
+| 2026-12-30 | Real travel times | Google Maps, with a monthly stop so it stays free (12 to 14, 16) | Public |
+| 2026-12-31 | Real groups | Share links, optional locations, automatic deletion, daily counts (18 to 22, 31 to 35) | Public |
+| 2026-12-31 | Feedback details | Save some context with each fairness answer (23) | Parked on `feedback-details` |
+| 2026-12-31 | Wider area | Start anywhere in the city, PATH and buses (24 to 26) | Private link, `wider-area` |
+| 2027-01-01 | Group ideas | AI recommendations for the whole group (27 to 29, 36 to 39) | Private link, `group-ideas` |
+| 2027-01-01 | Common sense | Friends who start close together meet near each other (30) | Private link, `group-ideas` |
+
+## Ideas we tried or considered, and dropped
+
+| Idea | Why we dropped it | More in |
+|---|---|---|
+| Compare trips by distance | A mile on foot takes far longer than a mile by train | 11 |
+| Always take the most even spot within 5 minutes | It made everyone's trip longer just to be equal. It matched 11 of 18 cases | 3 |
+| The same rule with a 3 minute allowance | It matched all 7 cases we had, then 1 of the next 6 | 15 |
+| Nobody travels more than 15 minutes extra | It matched 9 of 18 cases | 3 |
+| Check the 12 likeliest spots | It missed a much better spot for a real group | 25 |
+| One "Public transit" option | Many New Yorkers avoid the bus | 26 |
+| A stats page on the site | The database can answer the same questions without a page to protect | 22 |
+| A chatbot that one person types into | One person would be speaking for the whole group | 36 |
+| Only add Murray Hill for Kips Bay and Midtown | It would fix one pair, and most close groups had the same problem | 30 |
 
 ## 1. Build it as one Next.js app in TypeScript
 
@@ -14,22 +39,28 @@ The main technical choices for the first slice.
 
 ## 2. Use a fixed list of meeting spots, not the point in the middle of the map
 
-- **Choice:** Compare 16 named neighborhoods and pick the fairest.
+*Updated 2026-12-31 and 2027-01-01: now 30 spots (decision 24), plus the neighborhoods around a close group (decision 30).*
+
+- **Choice:** Compare a fixed list of named neighborhoods and pick the fairest. The first version had 15, and Union Square made it 16.
 - **Why:** The geographic middle of a group can land in the East River or far from a subway. A named neighborhood is somewhere people can actually meet, and we can explain why it won.
 - **Alternatives:** The geographic middle, or a grid of hundreds of points across the city.
 - **What we give up:** Precision. The best spot might be between two neighborhoods, or in one we left out.
-- **What would change our mind:** Pilot groups often saying the pick is close but not quite right, or many people starting outside these 16 neighborhoods.
+- **What would change our mind:** Pilot groups often saying the pick is close but not quite right, or many people starting outside these neighborhoods. Both happened, and led to decisions 24 and 30.
 
 ## 3. Balance speed and fairness, and serve the majority
+
+*Updated 2027-01-01: decision 30 adds a common sense step after this rule.*
 
 - **Choice (updated 2026-12-30):** Start with the spot whose longest trip is shortest. If the gap between the longest and shortest trips is under 15 minutes, pick it. If the gap is bigger, switch to the most even spot that adds no more than 4 minutes to the longest trip. In groups of 5 or more, don't switch if it slows most people down.
 - **Why:** People told us a gap under 15 minutes is fine. They only want to trade speed for fairness when one person is clearly worse off, and in a big group they don't want everyone slowed down for one person.
 - **What it replaced:** The first rule always took the most even spot within 5 minutes of the best. It could pick trips of 32 and 33 minutes over trips of 20 and 30, which nobody wanted. It matched 11 of 18 example cases. The new rule matches all 18, including 5 it had never seen.
-- **Alternatives:** The lowest total time, which can leave one person with a very long trip. A simple 3 minute allowance, which failed on new cases.
+- **Alternatives:** The lowest total time, which can leave one person with a very long trip. A simple 3 minute allowance, which failed on new cases. Never picking a spot that's slower for everyone, which goes against cases where people chose the more even spot anyway.
 - **What we give up:** Simplicity. The rule has three cut-offs (15 minutes, 4 minutes, 5 people), and a small change in travel time near a cut-off can change the result.
 - **What would change our mind:** Other people's answers. All 18 so far come from one person, and the majority step rests on two cases.
 
 ## 4. Use a sample travel table, not live routes
+
+*Replaced by decision 12 on 2026-12-30. Rough estimates now only choose which spots to ask Google about.*
 
 - **Choice:** Write believable subway, car and walking times and distances into the project, labeled as sample data.
 - **Why:** It lets us test the flow and the fairness rule with no cost, no keys and repeatable results.
@@ -101,6 +132,7 @@ The main technical choices for the first slice.
 
 - **Choice (2026-12-30):** Use Google Maps for subway, car and walking times. It stays switched off until a small trial against trips we know looks right.
 - **Why:** One source covers all three, and it includes predicted traffic. Our sample formula for cars was a flat 5 minutes a mile, which is not how New York traffic works.
+- **What the trial showed (2026-12-31):** 4 of 10 trips from Kips Bay fit what we expected. We switched Google on anyway, because most misses looked like a different starting point within the neighborhood. Driving to Williamsburg came out 7 minutes short, probably because Google doesn't count waiting for an Uber. We left car times as Google gives them.
 - **Alternatives:** MTA schedules, which are free and can be stored, but cover only the subway and would need our own route planner.
 - **What we give up:** Google's times can't be saved, so results vary from day to day and the fairness rule has to be tested on fixed numbers. Starting points are also sent to Google. "Subway" is a preference, so a route may include a bus. The check page on test links shows which trains and buses Google really uses.
 - **What would change our mind:** The trial showing poor subway times, or the monthly limit being too small for the pilot.
@@ -108,11 +140,9 @@ The main technical choices for the first slice.
 
 ## 13. Stop at 330 people a month so it never costs money
 
-*Updated again 2026-12-31: each person now takes up to 15 lookups, so the limit covers about 330 people. See decision 25.*
+*Updated 2027-01-01: each person usually takes 15 lookups, so the limit covers about 330 people. Close groups take a few more, because we check walking too. See decisions 25 and 30.*
 
-*Updated 2026-12-31: a shared phone location needs 16 lookups instead of 15, so the same limit now covers about 310 to 330 people.*
-
-- **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot besides their own neighborhood. Adding neighborhoods lowers the number of people, never raises the cost.
+- **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot besides their own neighborhood. Checking more spots lowers the number of people, never raises the cost.
 - **Why:** Google's free allowance for car trips in traffic is 5,000 a month. Counting every way of travelling against that one number is simple and leaves a margin. If the counter can't be reached, we refuse, so a fault can't lead to a bill.
 - **Alternatives:** Separate limits for each way of travelling, which would allow more people because walking has a larger allowance. Or relying on Google's budget alerts, which we couldn't confirm would stop spending.
 - **What we give up:** Some free capacity, and one busy day could use up the whole month. A failed calculation still counts. The counter only sees this app, so the Google account must not be used for other Maps projects.
@@ -149,7 +179,7 @@ The main technical choices for the first slice.
 - **Why:** In our Google trial from Kips Bay, the subway beat walking on all four trips where we had both, by about 5 to 13 minutes. So the time saved would often be small, while making the share link work matters to every group.
 - **Alternatives:** Let the app pick the faster way for every person and every spot. That could find a better midpoint, but doubles the Google lookups and cuts the free limit from 330 people a month to about 165.
 - **What we give up:** Someone who picks walking for a long trip can pull the midpoint toward them, and we won't point out that the subway would be faster.
-- **What would change our mind:** Groups getting odd midpoints because someone chose a slow way to travel.
+- **What would change our mind:** Groups getting odd midpoints because someone chose a slow way to travel. A version of this happened: see decision 30, which checks walking for close groups only.
 
 ## 18. Share events with a private link, without accounts
 
@@ -187,15 +217,25 @@ The main technical choices for the first slice.
 
 - **Choice (2026-12-31):** Add 1 to a daily total when something happens, and read the totals with a command.
 - **Why:** It answers "is it working and is anyone using it?" with no personal data, no extra service and no page to protect.
-- **Alternatives:** An analytics service, which gives charts and visitor journeys but sends data about our users to another company.
+- **Alternatives:** A private stats page, which we planned first, but it's one more thing to build and protect. Or an analytics service, which gives charts and visitor journeys but sends data about our users to another company.
 - **What we give up:** Charts, alerts, and knowing where people drop out. If the database itself goes down, that failure can't be counted.
 - **What would change our mind:** Needing to know why people leave partway, or missing an outage.
 
+## 23. Save a little context with each fairness answer
+
+*Built on the `feedback-details` branch and parked there on 2026-12-31. The public site only counts yes and no.*
+
+- **Choice (2026-12-31):** Save the midpoint, group size, ways of travelling, the step of the rule that decided it, and an optional better spot. Leave out names, starting neighborhoods, event links and travel times.
+- **Why:** A count of "no" answers says something is wrong but not what. This shows patterns, such as big groups or one part of the rule getting more "no" answers.
+- **Alternatives:** Save the whole group, which would let us replay it, but would keep people's starting points for good and Google's times against its rules.
+- **What we give up:** We can't rerun the exact group. Turning a "no" into an eval case still means asking the person about it.
+- **What would change our mind:** Too many "no" answers that we can't explain from the patterns.
+
 ## 24. Let people start anywhere, and meet in 30 places
 
-*Decision 23, about fairness feedback, is on the feedback-details branch.*
+*Updated 2027-01-01: friends who start close together can also meet in the neighborhoods around them. See decision 30.*
 
-- **Choice (2026-12-31):** Separate where people can start (287 neighborhoods, from the city's own list plus Jersey City and Hoboken) from where they can meet (30 spots across the five boroughs and Jersey City). People search by typing.
+- **Choice (2026-12-31):** Separate where people can start (317 places: the 30 meeting spots and 287 more, mostly from the city's own list) from where they can meet (30 spots across the five boroughs and Jersey City). People search by typing.
 - **Why:** With only 16 mostly Manhattan spots, two friends in Queens could be sent to Manhattan.
 - **Alternatives:** Google's address search, which is more exact but adds another Google limit and asks for a home address. Or only adding Bushwick and Jersey City, which still leaves most of the city out.
 - **What we give up:** A neighborhood is less exact than an address, especially in big ones. The 30 spots are our own picks, and some areas have no spot nearby.
@@ -217,7 +257,9 @@ The main technical choices for the first slice.
 - **Choice (2026-12-31):** Keep both, instead of one "Public transit" option. Subway includes PATH.
 - **Why:** Many New Yorkers avoid the bus, but some areas depend on it.
 - **How PATH works:** PATH lists its trains as rail, not subway. For trips that start or end in New Jersey or Staten Island we ask Google for all rail. Everywhere else we ask for subway only, so commuter trains like the LIRR stay out.
-- **What we give up:** One more choice on the form. New Jersey and Staten Island trips could include a commuter train. 
+- **Alternatives:** One "Public transit" option with Google's best mix, which is simpler but ignores people who won't take a bus.
+- **The ferry:** It has no option of its own. Google added the Staten Island Ferry to a "Subway" trip by itself. We haven't checked the NYC Ferry.
+- **What we give up:** One more choice on the form. New Jersey and Staten Island trips could include a commuter train.
 - **What real Google routes showed (2026-12-31):** 10 of 10 as hoped. Both Jersey City area trips used PATH, no "Subway" trip used a bus, and the St. George trip used the ferry.
 - **What would change our mind:** Subway trips that turn out to use buses, or Jersey City trips without PATH.
 
@@ -225,6 +267,7 @@ The main technical choices for the first slice.
 
 - **Choice (2027-01-01):** Claude decides what to search for, our code searches Google Maps, then Claude picks from the results. Claude answers with a reference like "A0", and our code adds the name and link from Google.
 - **Why:** Claude can't invent a place, because anything not in Google's results is dropped. Our code also drops places over a mile away, since Google only leans toward an area.
+- **Why this Google service:** Maps Experience agent tools (Google used to call it Maps Grounding Lite) is made for use with AI, and 10,000 searches a month are free. We stop at 9,900. Each place has to link to Google Maps. Google's regular Places service was our first idea.
 - **Alternatives:** Ask Claude directly, which risks places that closed or never existed. Or let Claude search freely in a longer conversation, which costs more and is harder to test.
 - **What we give up:** Claude only sees up to 15 places per list. It also can't see tonight's events or what's trending, so it says so.
 - **What would change our mind:** Evals showing that good places are often missing from Google's results.
@@ -232,7 +275,8 @@ The main technical choices for the first slice.
 ## 28. Show one place if it suits everyone, otherwise 2 or 3
 
 - **Choice (2027-01-01):** One answer when a single place works for the whole group. Otherwise 2 or 3, with who each suits and what it misses.
-- **Why:** The group wants a decision, not a list to scroll through.
+- **Why:** The group wants a decision, not a list to scroll through. When no place suits everyone, people should see why each one is there.
+- **Alternatives:** About five places every time, which was the first plan.
 - **What we give up:** Variety. "Want something different?" covers that.
 - **What would change our mind:** Groups often asking for a change after seeing one place.
 
@@ -242,3 +286,103 @@ The main technical choices for the first slice.
 - **Why:** Prepaid credits with auto-reload off are the real stop. Our counter stops earlier, so people get a clear message and the Google Maps buttons.
 - **Model:** Start with Claude Opus 5.6, the strongest of the three we'd consider. The evals will show if Sonnet or Haiku is good enough for less. Changing it is one setting, `AI_MODEL`.
 - **What we give up:** With Opus, the last 20 cents or so of each month can't be used. If a request times out, we count it at its highest possible cost.
+- **Alternatives:** Pay as you go with a spending alert, which warns but doesn't stop. Or start with the cheapest model, before knowing whether its answers are good enough.
+- **What would change our mind:** Groups often reaching the limit, or the evals showing a cheaper model is just as good.
+
+## 30. Don't send a close group out of their way
+
+- **Choice (2027-01-01):** Nobody should travel farther than the distance between the two people who start farthest apart.
+  1. Run the fairness rule from decision 3.
+  2. If its winner breaks that limit, run the rule again on only the spots that don't.
+  3. Take that second winner if its gap is 15 minutes or less (or no bigger than the first winner's), and its longest trip is at most 5 minutes longer. Otherwise keep the first.
+  4. If everyone starts within 2 miles of each other, also consider their own neighborhoods and the ones around them, not just the 30 usual spots. For spots within a mile of someone taking a train or bus, check walking too, and use the quicker way.
+- **Why:** Two friends taking the subway from Kips Bay and Midtown were sent to Union Square, with trips of about 10 and 15 minutes. It was fair on paper, but it's south of both of them. They could have met in or between their own neighborhoods.
+- **How common it was:** In a simulation of 2,000 made-up close groups, 73% to 77% were sent out of their way. Now it's under 1%. The longest trip got shorter for about 87% of them, and was never more than 5 minutes longer. This uses our rough estimates, not Google's times.
+- **Alternatives:**
+  - Add only Murray Hill. That fixes one pair.
+  - Pick the middle of the map. It ignores trains, and could land somewhere slow for everyone.
+  - Ban out-of-the-way spots completely. It's simpler, but forces a slow trip where the trains between two neighborhoods are bad.
+  - Check walking for everyone. That could double the lookups for groups it would rarely help.
+- **What we give up:**
+  - Some in-between neighborhoods are quiet, with fewer places to go.
+  - Close groups use more of the free limit. Kips Bay and Midtown use 42 lookups, up from 28.
+  - A trip can be up to 5 minutes longer than the quickest spot we found.
+  - The rule is harder to explain, and 2 miles, 1 mile and 5 minutes are our own numbers.
+- **Side effect:** Steps 1 to 3 apply to every group, so a few that start farther apart change too. By our estimates, Bushwick and Jackson Heights now meet in Long Island City, not Kips Bay.
+- **How we'll test it:** The 18 fairness cases only contain minutes, so they can't test this. We added 11 close groups. A person names the spots that make sense before seeing the app's answer. Only the first has been answered, and it's the one that led to this rule.
+- **What would change our mind:** Groups sent somewhere with nothing to do, or Google's times often disagreeing with our estimates.
+
+## 31. Let anyone find the midpoint once everyone has joined
+
+- **Choice (2026-12-31):** While someone is missing, only the organizer can go ahead. Once everyone has joined, anyone can. The app first asks "Is everyone's info right?" and says how many people will be counted. Then the event locks.
+- **Why:** The organizer might be busy, and the group shouldn't have to wait. The count is there because an early test left out a friend who hadn't been added, and nobody noticed.
+- **Alternatives:** Only the organizer, which was the first plan.
+- **What we give up:** Someone could tap before a friend fixes a mistake, and the group would need a new event. If two people tap at once, the app calculates only once.
+- **What would change our mind:** Groups often starting over because someone tapped too early.
+
+## 32. Sharing a phone's location is optional, and never exact
+
+- **Choice (2026-12-31):** Ask for a location only after someone taps "Use my location". Round it to about a block before saving it. Friends only see the nearest neighborhood.
+- **Why:** It makes travel times more accurate without keeping anyone's doorstep. People who don't want to share can search for a neighborhood.
+- **Alternatives:** Neighborhoods only, which is more private but less accurate. Or typed addresses, which means handling people's home addresses.
+- **What we give up:** It uses where someone is now, not where they'll leave from, so the page says so.
+- **What would change our mind:** Most people skipping it, or using it from the wrong place.
+
+## 33. Someone's own neighborhood can be the midpoint
+
+- **Choice (2026-12-31):** If a person's own neighborhood wins under the rules, keep it.
+- **Why:** The rules already limit how uneven the trips can be. Avoiding it would make trips longer just to look fair.
+- **Alternatives:** Avoid people's own neighborhoods unless nothing else comes close.
+- **What we give up:** It may not feel like meeting in the middle, since one person barely travels.
+- **What would change our mind:** "No" answers to the fairness question from groups where this happened.
+
+## 34. Route to one fixed point in each neighborhood, for now
+
+- **Choice (2026-12-31):** "See my route" goes to the same point we use to work out travel times. Google shows it as whatever address is nearest.
+- **Why:** The route matches the result, and it was good enough for a first version.
+- **Alternatives:** Use a landmark or station people know, such as Union Square Park. Or send people to the neighborhood's name, which lets Google pick a different center with different times.
+- **What we give up:** A random address can look like the place to meet.
+- **What would change our mind:** Friends going to that address. Group ideas should help, because each place has its own link.
+
+## 35. Test on a private link, then go public
+
+- **Choice (2026-12-31):** Build each feature on its own branch with a private link. Merge it into the public site only after the owner has tried it and said yes.
+- **Why:** Friends use the public site, and the real Google and Claude accounts can only be tested on a deployed link.
+- **Alternatives:** Put every change straight on the public site, which is quicker but lets friends find the mistakes.
+- **What we give up:** Finished work waits, and branches drift apart. `feedback-details` will need some work to merge, because the neighborhood picker has changed since.
+- **Good to know:** The private and public sites share the same monthly limits, so testing uses up some of the free lookups.
+- **What would change our mind:** Branches waiting so long that merging them costs more than it saves.
+
+## 36. Ask the whole group, not one person
+
+- **Choice (2027-01-01):** Everyone taps what they're up for and can add a note. The AI makes one list that everyone sees. People vote for every place they'd be happy with, and anyone can ask for a change.
+- **Why:** With one person typing, quieter friends don't get a say. Voting for several places finds one most people like. With one vote each, three people could pick three different places.
+- **Alternatives:** The three Google Maps buttons, which leave the work to the group and now serve as the backup. Or a chatbot everyone can watch but only the organizer types into.
+- **What we give up:** More steps, and some people won't answer. That's why "Get ideas now" can start early. It shows from the beginning, greyed out until someone answers, because hiding it was confusing.
+- **What would change our mind:** Most groups skipping it, or only one person ever answering.
+
+## 37. Send the AI as little as possible
+
+- **Choice (2027-01-01):** Claude gets people's answers, the midpoint and the meeting time. It sees "Person 1", not names, and never where anyone starts. Our code puts the names back. Google only gets the search words and the midpoint.
+- **Why:** It doesn't need more than that to suggest a place.
+- **What we give up:** Anything people type in the box is sent as it is, including a name. Claude's maker, Anthropic, keeps requests for 30 days, which the model we use requires. The form says so.
+- **Alternatives:** A model that doesn't require those 30 days, if it does as well in the evals.
+- **What would change our mind:** People not answering because of that notice.
+
+## 38. Judge the AI with automatic checks and people's judgment
+
+- **Choice (planned, not built yet):** Check automatically that every place is real, near the midpoint and linked. For whether a list suits the group, a person grades a sample first. A second AI grades the rest only once it agrees with that person. Run Opus, Sonnet and Haiku on the same groups, and use the cheapest that passes.
+- **Why:** A midpoint is a numbers question. A recommendation can have several good answers, so grading it takes judgment.
+- **What we have so far:** Five example groups from the owner, in evals/group-ideas.json, including one where "not loud" clashes with "fun and lively".
+- **Alternatives:** Try a few groups and go by feel, which is quicker but won't show whether a change made things worse.
+- **What we give up:** Time spent grading, and money. Comparing all three models could cost about $5, separate from the $5 a month, so each paid run needs the owner's OK.
+- **What would change our mind:** The second AI not agreeing with people often enough to trust.
+
+## 39. Keep the keys out of the code, and limit what they can do
+
+- **Choice (2026-12-31, updated 2027-01-01):** Keys live only in Vercel's settings. The Google key only works with the two services we use. Set the Claude key to never expire, and keep its account prepaid with auto-reload off.
+- **Why:** The code is on GitHub, so a key in it could be copied. A key that expires would quietly switch off group ideas.
+- **Alternatives:** A key that expires every month, which is safer if it leaks but has to be replaced each time.
+- **What we give up:** A leaked key keeps working until we delete it. For Claude, the most it could cost is the prepaid credit. Google is the bigger risk, because our counter can't see someone else using the key, and Google wouldn't let us set a daily limit.
+- **Other protection:** Each visitor has a daily limit, so one person can't use up the month.
+- **What would change our mind:** Any sign of use we don't recognize, or more people working on the project.

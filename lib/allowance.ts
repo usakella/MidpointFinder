@@ -6,7 +6,7 @@ import { SPOTS_CHECKED } from "./midpoint.ts";
  * reached, the answer is no and Google is never called.
  */
 
-/** The most one person can use: one lookup per spot we check for their group. */
+/** What one person usually uses: one lookup per spot. Close groups use a few more, to check walking. */
 export const LOOKUPS_PER_PERSON = SPOTS_CHECKED;
 /**
  * Google's smallest free allowance we use is 5,000 lookups (cars in traffic).

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pickFairest, score } from "../lib/fairness.ts";
-import { SPOTS_CHECKED, explain, findMidpoint, shortlist, type Traveler } from "../lib/midpoint.ts";
+import { DETOUR_MINUTES, SPOTS_CHECKED, candidates, explain, findMidpoint, isOnTheWay, sampleTrips, shortlist, walkableSpots, type Traveler } from "../lib/midpoint.ts";
 import { MEETING_SPOTS, NEIGHBORHOODS, getNeighborhood, searchNeighborhoods } from "../lib/neighborhoods.ts";
 import { SEARCHES, routeLink, searchLink } from "../lib/places.ts";
 import { MODES, getTrip, type Trip } from "../lib/travel.ts";
@@ -75,12 +75,15 @@ test("on every pair of meeting spots, the winner obeys the rule and is explained
         const people: Traveler[] = [{ from: a.id, mode }, { from: b.id, mode: "subway" }];
         const w = findMidpoint(people);
         assert.ok(w, `${a.name} and ${b.name}`);
-        const all = MEETING_SPOTS.map((n) => people.map((p) => getTrip(p.from, n.id, p.mode)))
+        const spots = candidates(people);
+        const table = sampleTrips(people, spots);
+        const all = spots.map((_, i) => table.map((row) => row[i]))
           .filter((trips): trips is Trip[] => trips.every((t) => t !== null))
           .map((trips) => score({ spot: "", trips }));
         const best = Math.min(...all.map((s) => s.longest));
-        assert.ok(w.longest <= best + 4);
-        if (w.decidedBy === "fastest") assert.ok(w.longest === best && w.gap < 15);
+        assert.ok(w.longest <= best + 4 + (w.insteadOf ? DETOUR_MINUTES : 0));
+        if (w.insteadOf) assert.ok(isOnTheWay(people, w.spot) && !isOnTheWay(people, w.insteadOf));
+        else if (w.decidedBy === "fastest") assert.ok(w.longest === best && w.gap < 15);
         assert.equal(explain(w).replace("St. George", "St George").match(/\.(\s|$)/g)?.length, 1);
       }
 });
@@ -90,6 +93,49 @@ test("two people anywhere in the city get a full shortlist to compare", () => {
     const spots = shortlist([{ from: a.id, mode: "subway" }, { from: "midtown", mode: "subway-bus" }]);
     assert.equal(new Set(spots).size, SPOTS_CHECKED, a.name);
   }
+});
+
+const KIPS_AND_MIDTOWN: Traveler[] = [{ from: "kips-bay", mode: "subway" }, { from: "midtown", mode: "subway" }];
+/** Minutes to each spot, for Kips Bay then Midtown. */
+const table = (...minutes: [number, number][]) => [0, 1].map((person) => minutes.map((m) => ({ minutes: m[person], miles: 1 })));
+
+test("Kips Bay and Midtown aren't both sent down to Union Square", () => {
+  const near = findMidpoint(KIPS_AND_MIDTOWN)!.spot;
+  assert.ok(isOnTheWay(KIPS_AND_MIDTOWN, near), near);
+  // What Google showed: Union Square is quickest, but a bit longer nearby makes more sense.
+  const w = findMidpoint(KIPS_AND_MIDTOWN, ["union-square", "kips-bay", "murray-hill"], table([12, 15], [5, 20], [14, 17]))!;
+  assert.equal(w.spot, "murray-hill");
+  assert.equal(w.insteadOf, "union-square");
+  assert.match(explain(w), /nobody has to go out of their way.*Union Square/);
+  assert.doesNotMatch(explain(w, false), /\d+ min,/);
+});
+
+test("meeting in one person's neighborhood is fine with a 15 minute gap, but not 16", () => {
+  const spots = ["union-square", "kips-bay"];
+  assert.equal(findMidpoint(KIPS_AND_MIDTOWN, spots, table([12, 15], [5, 20]))!.spot, "kips-bay");
+  assert.equal(findMidpoint(KIPS_AND_MIDTOWN, spots, table([12, 15], [4, 20]))!.spot, "union-square");
+});
+
+test("an out-of-the-way spot can only win by saving more than 5 minutes", () => {
+  const spots = ["union-square", "murray-hill"];
+  assert.equal(findMidpoint(KIPS_AND_MIDTOWN, spots, table([12, 15], [20, 20]))!.spot, "murray-hill");
+  assert.equal(findMidpoint(KIPS_AND_MIDTOWN, spots, table([12, 15], [20, 21]))!.spot, "union-square");
+});
+
+test("friends from the same neighborhood meet there, even if it isn't a usual meeting spot", () => {
+  for (const n of NEIGHBORHOODS) {
+    const people: Traveler[] = [{ from: n.id, mode: "subway" }, { from: n.id, mode: "car" }];
+    assert.equal(findMidpoint(people)!.spot, n.id);
+  }
+});
+
+test("only close groups are checked on foot, and only people taking a train or bus", () => {
+  const spots = shortlist(KIPS_AND_MIDTOWN);
+  assert.ok(walkableSpots(KIPS_AND_MIDTOWN[0], KIPS_AND_MIDTOWN, spots).includes("murray-hill"));
+  assert.deepEqual(walkableSpots({ from: "kips-bay", mode: "car" }, KIPS_AND_MIDTOWN, spots), []);
+  const far: Traveler[] = [KIPS_AND_MIDTOWN[0], { from: "harlem", mode: "subway" }];
+  assert.deepEqual(walkableSpots(far[0], far, shortlist(far)), []);
+  assert.ok(shortlist(far).every((s) => MEETING_SPOTS.some((m) => m.id === s)));
 });
 
 test("a long drive in from Queens doesn't hide the Manhattan spots", () => {

@@ -5,7 +5,7 @@ A website that finds a fair place for a group of friends to meet in New York Cit
 Friends join from a shared link, and the app picks the fairest neighborhood using Google Maps travel times.
 
 - [SPEC.md](SPEC.md): what we're building
-- [DECISIONS.md](DECISIONS.md): the main technical choices and their tradeoffs
+- [DECISIONS.md](DECISIONS.md): what we chose for each version, and the tradeoffs
 
 ## Run it on your computer
 
@@ -28,13 +28,13 @@ These go in Vercel under Settings, then Environment Variables. Never put them in
 
 | Name | What it is |
 |---|---|
-| `GOOGLE_MAPS_API_KEY` | Google key, restricted to the Routes API and Maps Grounding Lite API |
+| `GOOGLE_MAPS_API_KEY` | Google key, restricted to the Routes API and Maps Experience agent tools (formerly Maps Grounding Lite API) |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds events, daily counts and the monthly limit |
 | `ANTHROPIC_API_KEY` | Claude key, for group ideas. Without it, people get the three Google Maps buttons |
 | `AI_MODEL` | Optional. `claude-opus-5-6` if empty. Also works with `claude-sonnet-5-6` and `claude-haiku-5-5` |
 | `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
 
-`/trial` shows which trains and buses Google uses, and whether checking 15 spots misses a better one. It is hidden on the public site.
+`/trial` shows which trains and buses Google uses, where friends who start close together would meet, and whether checking 15 spots misses a better one. It is hidden on the public site.
 
 ## See how it's doing
 

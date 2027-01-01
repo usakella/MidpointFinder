@@ -50,7 +50,8 @@ export const MEETING_SPOTS = [
   { id: "jersey-city", name: "Jersey City", lat: 40.7196, lng: -74.0431, borough: "New Jersey", aka: "Downtown Jersey City, Grove Street" },
 ] as const satisfies Neighborhood[];
 
-export type SpotId = (typeof MEETING_SPOTS)[number]["id"];
+/** Usually one of MEETING_SPOTS. Groups who start close together can meet in any neighborhood near them. */
+export type SpotId = NeighborhoodId;
 
 /** Everywhere someone can start: the meeting spots, plus the city's own neighborhood list and Jersey City. */
 export const NEIGHBORHOODS: Neighborhood[] = [...MEETING_SPOTS, ...(areas as Neighborhood[])];

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { LOOKUPS_PER_PERSON, MONTHLY_LOOKUPS, monthKey, reserve, type Command } from "../lib/allowance.ts";
-import { calculate, type Person } from "../lib/calculate.ts";
+import { calculate, lookupsNeeded, type Person } from "../lib/calculate.ts";
 import { buildRequest, fetchAllTrips, fetchRoute, readResponse } from "../lib/google.ts";
 import { shortlist } from "../lib/midpoint.ts";
 
@@ -40,7 +40,7 @@ function fakeGoogle(status = 200) {
   return calls;
 }
 
-const PAIR: Person[] = [{ from: "soho", mode: "car" }, { from: "chelsea", mode: "subway" }];
+const PAIR: Person[] = [{ from: "soho", mode: "car" }, { from: "upper-west-side", mode: "subway" }];
 const MEET_AT = new Date("2027-01-08T00:00:00Z");
 
 test("the limit is at least 330 people, inside Google's 5,000 free lookups", () => {
@@ -99,6 +99,27 @@ test("with room left, Google's times decide and every lookup is counted", async 
   const own = PAIR.filter((p) => shortlist(PAIR).some((s) => s === p.from)).length;
   assert.equal(db.used, 30 - own);
   assert.equal(calls.reduce((sum, c) => sum + JSON.parse(c).destinations.length, 0), db.used);
+});
+
+test("a close group also gets walking times, every one is counted, and the quicker way is used", async () => {
+  const people: Person[] = [{ from: "kips-bay", mode: "subway" }, { from: "midtown", mode: "subway-bus" }];
+  const calls: { travelMode: string; destinations: unknown[] }[] = [];
+  globalThis.fetch = (async (_: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    calls.push(body);
+    const duration = body.travelMode === "WALK" ? "720s" : "1200s";
+    return Response.json(body.destinations.map((_: unknown, i: number) => ({ destinationIndex: i, condition: "ROUTE_EXISTS", duration })));
+  }) as typeof fetch;
+  const { db, command } = counter();
+  const answer = await calculate(people, MEET_AT, { apiKey: "test", db: command });
+  assert.ok(answer.ok);
+  // Every walk is 12 minutes, so Kips Bay wins: one person is already there.
+  assert.equal(answer.result.spot, "kips-bay");
+  assert.deepEqual(answer.result.trips.map((t) => [t.minutes, t.onFoot]), [[5, undefined], [12, true]]);
+  assert.equal(calls.filter((c) => c.travelMode === "WALK").length, 2);
+  assert.equal(calls.reduce((sum, c) => sum + c.destinations.length, 0), db.used);
+  assert.equal(db.used, lookupsNeeded(people));
+  assert.ok(db.used <= 45, `${db.used} lookups`);
 });
 
 test("switched off, it uses sample data and never calls Google", async () => {

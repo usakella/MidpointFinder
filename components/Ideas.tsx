@@ -67,10 +67,18 @@ export function Ideas({ event, ideas, me, onChange, fallback }: {
               );
             })}
           </ul>
-          {me && ideas.answers.length > 0 && (
-            <button className="button primary" disabled={finding} onClick={() => ask()}>
-              {finding ? "Finding ideas…" : ideas.answers.length < people.length ? "Get ideas now" : "Get ideas"}
-            </button>
+          {me && (
+            <>
+              <button
+                className="button primary"
+                disabled={finding || ideas.answers.length === 0}
+                aria-describedby={ideas.answers.length === 0 ? "ideas-hint" : undefined}
+                onClick={() => ask()}
+              >
+                {finding ? "Finding ideas…" : "Get ideas now"}
+              </button>
+              {ideas.answers.length === 0 && <p className="hint" id="ideas-hint">Send an answer first. The search starts by itself once everyone has answered.</p>}
+            </>
           )}
         </>
       )}

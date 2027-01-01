@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { MeetingTime } from "@/components/MeetingTime";
 import { MODE_LABELS } from "@/lib/format";
+import { lookupsNeeded } from "@/lib/calculate";
 import { SPOTS_CHECKED } from "@/lib/midpoint";
 import { MEETING_SPOTS, getNeighborhood } from "@/lib/neighborhoods";
 import { defaultMeetingTime, fromNewYork } from "@/lib/new-york-time";
-import { GROUP_CHECKS, ROUTE_CHECKS } from "@/lib/trial";
-import { checkRoutes, checkShortlist } from "./actions";
+import { CLOSE_CHECKS, GROUP_CHECKS, ROUTE_CHECKS } from "@/lib/trial";
+import { checkClose, checkRoutes, checkShortlist } from "./actions";
 
 const name = (id: string) => getNeighborhood(id).name;
 
@@ -56,13 +57,14 @@ function Check<T>({ title, about, button, run, labels, show, meetAt }: {
 
 export function Trial() {
   const [meetAt, setMeetAt] = useState("");
+  const closeLookups = CLOSE_CHECKS.reduce((sum, people) => sum + lookupsNeeded(people), 0);
   const groupLookups = GROUP_CHECKS.flat().length * MEETING_SPOTS.length;
 
   return (
     <>
       <div className="stack-small">
         <h1>Checks with Google Maps</h1>
-        <p className="lead">For the team only. Both checks use real lookups from the month&rsquo;s 4,950.</p>
+        <p className="lead">For the team only. These checks use real lookups from the month&rsquo;s 4,950.</p>
       </div>
       <MeetingTime value={meetAt} onChange={setMeetAt} optional />
       <Check
@@ -73,6 +75,15 @@ export function Trial() {
         meetAt={meetAt}
         labels={ROUTE_CHECKS.map((t) => `${name(t.from)} to ${name(t.to)}, ${MODE_LABELS[t.mode].toLowerCase()}`)}
         show={(r) => (r ? `${r.minutes} min: ${r.lines.join(", then ") || "walking only"}` : "No route")}
+      />
+      <Check
+        title="Do friends who start close together meet nearby?"
+        about={`Decide which spots make sense to you first, then see what the app picks. Uses ${closeLookups} lookups.`}
+        button="Check close groups"
+        run={checkClose}
+        meetAt={meetAt}
+        labels={CLOSE_CHECKS.map((g) => g.map((p) => name(p.from)).join(" + "))}
+        show={(r) => `${r.spot}: ${r.trips.map((t) => `${t.minutes} min${t.onFoot ? " on foot" : ""}`).join(" and ")}. ${r.reason}`}
       />
       <Check
         title="Does the shortlist miss a better spot?"

@@ -108,13 +108,13 @@ test("someone with only the link can't find the midpoint, and a wrong token does
 test("two people tapping at once only pays for one calculation", async () => {
   const { code, member: ana } = await make(2);
   await join(code, ana);
-  const { member: sam } = await join(code, null);
+  const { member: sam } = await join(code, null, { neighborhood: "astoria" });
   const both = await Promise.allSettled([
     findEventMidpoint(db, code, ana, GOOGLE),
     findEventMidpoint(db, code, sam, GOOGLE),
   ]);
   assert.equal(both.filter((b) => b.status === "fulfilled" && b.value.found).length, 1);
-  // Two people who picked SoHo, and 14 other spots each. Lookups are what cost money, not requests.
+  // 15 spots each, less Sam's own neighborhood and Ana's. Lookups are what cost money, not requests.
   const lookups = () => googleCalls.reduce((sum, c) => sum + c.destinations.length, 0);
   assert.equal(lookups(), 28);
   assert.equal(await db("GET", monthKey(new Date())), "28");
@@ -138,7 +138,7 @@ test("finding the midpoint deletes every location and saves no travel times", as
 test("a phone location is used for the calculation and costs 15 lookups, a picked one 14", async () => {
   const { code, member: ana } = await make(2);
   await join(code, ana, { point: HOME });
-  await join(code, null);
+  await join(code, null, { neighborhood: "astoria" });
   await findEventMidpoint(db, code, ana, GOOGLE);
   assert.match(JSON.stringify(googleCalls.map((c) => c.origins)), /40\.743/);
   assert.equal(await db("GET", monthKey(new Date())), "29");

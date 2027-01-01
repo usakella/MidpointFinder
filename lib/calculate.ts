@@ -1,9 +1,9 @@
 import { reserve, type Command } from "./allowance.ts";
-import { fetchAllTrips, lookupsFor } from "./google.ts";
-import { explain, findMidpoint, sampleTrips, shortlist, type Traveler, type TripTable } from "./midpoint.ts";
+import { fetchAllTrips, fetchTrips, lookupsFor } from "./google.ts";
+import { explain, findMidpoint, sampleTrips, shortlist, walkableSpots, type Traveler, type TripTable } from "./midpoint.ts";
 import type { SpotId } from "./neighborhoods.ts";
 import type { Point } from "./start.ts";
-import type { Trip } from "./travel.ts";
+import { quicker, type Trip } from "./travel.ts";
 
 /** `from` is the nearest neighborhood. `exact` is where the phone was, if they shared it. */
 export type Person = Traveler & { exact?: Point };
@@ -22,6 +22,13 @@ export type Answer = { ok: true; result: Calculation } | { ok: false; problem: P
 /** Google plans subway trips up to 100 days ahead. */
 export const MAX_DAYS_AHEAD = 90;
 
+const startOf = (p: Person) => p.exact ?? p.from;
+
+/** Every lookup this group will use: one per spot, plus walking times if they start close together. */
+export function lookupsNeeded(people: Person[], spots = shortlist(people)): number {
+  return people.reduce((sum, p) => sum + lookupsFor(startOf(p), spots) + lookupsFor(startOf(p), walkableSpots(p, people, spots)), 0);
+}
+
 /** `google` is null when the app is set to use sample times. */
 export async function calculate(
   people: Person[],
@@ -34,15 +41,23 @@ export async function calculate(
   const { apiKey, db } = google;
   if (!apiKey) return problem("google", "The Google key isn't set up.");
 
-  const starts = people.map((p) => p.exact ?? p.from);
   try {
-    const lookups = starts.reduce((sum, start) => sum + lookupsFor(start, spots), 0);
-    if (!(await reserve(lookups, db))) return { ok: false, problem: "limit" };
+    if (!(await reserve(lookupsNeeded(people, spots), db))) return { ok: false, problem: "limit" };
   } catch (error) {
     return problem("counter", error);
   }
   try {
-    const table = await Promise.all(people.map((p, i) => fetchAllTrips(starts[i], p.from, p.mode, meetAt, apiKey, spots)));
+    const table = await Promise.all(
+      people.map(async (p) => {
+        const start = startOf(p);
+        const walkTo = walkableSpots(p, people, spots).filter((spot) => spot !== start);
+        const [rides, walks] = await Promise.all([
+          fetchAllTrips(start, p.from, p.mode, meetAt, apiKey, spots),
+          walkTo.length ? fetchTrips(start, "walk", meetAt, apiKey, walkTo) : [],
+        ]);
+        return spots.map((spot, column) => quicker(rides[column], walks[walkTo.indexOf(spot)] ?? null));
+      }),
+    );
     return answer(people, spots, table);
   } catch (error) {
     return problem("google", error);

@@ -64,7 +64,7 @@ async function group(answer = true) {
   const soon = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
   const { code, member: ana } = await createEvent(db, { name: "Ana", size: 2, meetAt: soon });
   await joinEvent(db, code, ana, { name: "Ana", mode: "subway", neighborhood: "red-hook" });
-  const sam = (await joinEvent(db, code, null, { name: "Sam", mode: "car", neighborhood: "bayside" })).member!;
+  const sam = (await joinEvent(db, code, null, { name: "Sam", mode: "car", neighborhood: "bayside" }, Date.now() + 1000)).member!;
   await findEventMidpoint(db, code, ana, null);
   spot = (await look(code, ana))!.result!.spot;
   if (answer) {

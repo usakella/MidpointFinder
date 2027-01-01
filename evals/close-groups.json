@@ -1,0 +1,13 @@
+[
+  {"id": "C1", "from": ["kips-bay", "midtown"], "accept": ["kips-bay", "midtown", "midtown-south", "murray-hill"], "why": "Union Square takes both people out of their way. Meeting in part of Kips Bay or Midtown, with a gap of 15 minutes or less, makes more sense. This case led to the rule, so it can't test it."},
+  {"id": "C2", "from": ["east-village", "west-village"], "accept": null, "why": ""},
+  {"id": "C3", "from": ["upper-east-side", "upper-west-side"], "accept": null, "why": ""},
+  {"id": "C4", "from": ["soho", "lower-east-side"], "accept": null, "why": ""},
+  {"id": "C5", "from": ["astoria", "long-island-city"], "accept": null, "why": ""},
+  {"id": "C6", "from": ["williamsburg", "greenpoint"], "accept": null, "why": ""},
+  {"id": "C7", "from": ["park-slope", "downtown-brooklyn"], "accept": null, "why": ""},
+  {"id": "C8", "from": ["bushwick", "bed-stuy"], "accept": null, "why": ""},
+  {"id": "C9", "from": ["chelsea", "hells-kitchen"], "accept": null, "why": ""},
+  {"id": "C10", "from": ["jersey-city", "hoboken"], "accept": null, "why": ""},
+  {"id": "C11", "from": ["kips-bay", "east-village", "chelsea"], "accept": null, "why": ""}
+]

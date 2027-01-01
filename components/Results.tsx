@@ -54,7 +54,7 @@ export function Results({ event, result, times, live, onChange }: {
       </section>
       <p className="lead">{times?.reason ?? result.reason}</p>
       {me && (
-        <a className="button primary" href={routeLink(result.spot, me.mode)} target="_blank" rel="noopener noreferrer">
+        <a className="button primary" href={routeLink(result.spot, tripOf(me.id)?.onFoot ? "walk" : me.mode)} target="_blank" rel="noopener noreferrer">
           See my route in Google Maps
         </a>
       )}
@@ -74,7 +74,7 @@ export function Results({ event, result, times, live, onChange }: {
                   </div>
                   {trip && <div className={`line person-${i}`} style={{ width: `${(trip.minutes / longest) * 100}%` }} aria-hidden="true" />}
                   <p>
-                    {getNeighborhood(p.neighborhood).name}, {MODE_LABELS[p.mode].toLowerCase()}
+                    {getNeighborhood(p.neighborhood).name}, {trip?.onFoot ? "quicker on foot" : MODE_LABELS[p.mode].toLowerCase()}
                     {trip && `, ${formatMiles(trip.miles)}`}
                   </p>
                 </div>

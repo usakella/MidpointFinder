@@ -11,7 +11,7 @@ import { toNewYork } from "./new-york-time.ts";
 export type Context = { db: Command; member: Member | null; tally: (stat: Stat) => Promise<void> };
 
 /** Stops one visitor from using up the month. Generous enough for a busy shared Wi-Fi. */
-const DAILY_LIMITS = { create: 40, join: 200, find: 25 };
+const DAILY_LIMITS = { create: 40, join: 200, find: 25, ideas: 25 };
 
 export async function limitVisitor(db: Command, request: Request, action: keyof typeof DAILY_LIMITS) {
   const address = request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown";

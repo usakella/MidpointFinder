@@ -1,9 +1,10 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { LIMIT_MESSAGE, type Command } from "./allowance.ts";
 import { MAX_DAYS_AHEAD, calculate, type Person } from "./calculate.ts";
-import type { EventView, Member, Times } from "./event-types.ts";
+import { WANTS, type EventView, type IdeasView, type Member, type Times } from "./event-types.ts";
 import { NEIGHBORHOODS, type NeighborhoodId } from "./neighborhoods.ts";
-import { fromNewYork } from "./new-york-time.ts";
+import { findIdeas, type Keys } from "./ideas-ai.ts";
+import { formatMeetingTime, fromNewYork } from "./new-york-time.ts";
 import { blurPoint, nearestNeighborhood, type Point } from "./start.ts";
 import type { Stat } from "./stats.ts";
 import { MODES, type Mode } from "./travel.ts";
@@ -47,11 +48,17 @@ type Stored = {
   tokens: Record<string, string>;
   answered: Set<string>;
   result: EventView["result"];
+  wishes: Map<string, { wants: string[]; note: string }>;
+  ideas: IdeasView["latest"];
+  rounds: number;
+  /** Votes by person, as "<round>:<option>,<option>". */
+  votes: Map<string, string>;
 };
 
 const eventKey = (code: string) => `event:${code}`;
 const locationKey = (code: string, id: string) => `location:${code}:${id}`;
 const lockKey = (code: string) => `finding:${code}`;
+const ideasLockKey = (code: string) => `finding-ideas:${code}`;
 const newSecret = (bytes: number) => randomBytes(bytes).toString("base64url");
 const fingerprint = (token: string) => createHash("sha256").update(token).digest("hex");
 const seconds = (ms: number) => Math.floor(ms / 1000);
@@ -98,11 +105,15 @@ async function load(db: Command, code: string): Promise<Stored> {
   const people: Stored["people"] = [];
   const tokens: Stored["tokens"] = {};
   const answered = new Set<string>();
+  const wishes: Stored["wishes"] = new Map();
+  const votes: Stored["votes"] = new Map();
   for (const [field, value] of fields) {
     const [kind, id] = field.split(":");
     if (kind === "person") people.push({ id, ...(JSON.parse(value) as StoredPerson) });
     if (kind === "token") tokens[id] = value;
     if (kind === "answered") answered.add(id);
+    if (kind === "wish") wishes.set(id, JSON.parse(value));
+    if (kind === "vote") votes.set(id, value);
   }
   people.sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id));
   return {
@@ -113,6 +124,10 @@ async function load(db: Command, code: string): Promise<Stored> {
     tokens,
     answered,
     result: fields.has("result") ? JSON.parse(fields.get("result")!) : null,
+    wishes,
+    votes,
+    ideas: fields.has("ideas") ? JSON.parse(fields.get("ideas")!) : null,
+    rounds: Number(fields.get("rounds") ?? 0),
   };
 }
 
@@ -137,7 +152,26 @@ function canFind(event: Stored, id: string | null): boolean {
   return id === ORGANIZER && joined;
 }
 
-function toView(event: Stored, id: string | null, now: number): EventView {
+/** The most lists one group can ask for. Each costs real money. */
+export const MAX_ROUNDS = 5;
+
+function viewIdeas(event: Stored, finding: boolean): IdeasView {
+  const latest = event.ideas;
+  return {
+    answers: [...event.wishes].map(([id, w]) => ({ id, ...w })),
+    latest,
+    votes: (latest?.options ?? []).map((_, option) =>
+      [...event.votes].filter(([, vote]) => {
+        const [round, picks] = vote.split(":");
+        return Number(round) === latest!.round && picks.split(",").includes(String(option));
+      }).map(([id]) => id),
+    ),
+    roundsLeft: Math.max(0, MAX_ROUNDS - event.rounds),
+    finding,
+  };
+}
+
+function toView(event: Stored, id: string | null, now: number, ideas: IdeasView | null): EventView {
   return {
     code: event.code,
     organizer: event.organizer,
@@ -151,6 +185,7 @@ function toView(event: Stored, id: string | null, now: number): EventView {
       start: !p.sharedAt ? "picked" : now < locationDeletedAt(p.sharedAt, event.fullAt) ? "phone" : "expired",
     })),
     result: event.result,
+    ideas,
     you: id && {
       id,
       organizer: id === ORGANIZER,
@@ -161,9 +196,11 @@ function toView(event: Stored, id: string | null, now: number): EventView {
   } as EventView;
 }
 
-export async function viewEvent(db: Command, code: string, member: Member | null, now = Date.now()) {
+/** `withIdeas` is false when the keys for group ideas aren't set up. */
+export async function viewEvent(db: Command, code: string, member: Member | null, now = Date.now(), withIdeas = false) {
   const event = await load(db, code);
-  return toView(event, identify(event, member), now);
+  const ideas = withIdeas && event.result ? viewIdeas(event, Boolean(await db("EXISTS", ideasLockKey(code)))) : null;
+  return toView(event, identify(event, member), now, ideas);
 }
 
 // ---------- Changing ----------
@@ -339,4 +376,87 @@ export async function answerFairness(db: Command, code: string, member: Member |
   const me = identify(event, member);
   if (!me || !event.result) throw new EventError(403, "Only people in this group can answer.");
   return (await db("HSETNX", eventKey(code), `answered:${me}`, 1)) === 1;
+}
+
+// ---------- Ideas for what to do ----------
+
+async function loadForIdeas(db: Command, code: string, member: Member | null) {
+  const event = await load(db, code);
+  const me = identify(event, member);
+  const { result } = event;
+  if (!me || !result?.counted.includes(me)) throw new EventError(403, "Only people in this group can do that.");
+  return { event, me, result };
+}
+
+function readNote(value: unknown, most: number): string {
+  const note = typeof value === "string" ? value.trim() : "";
+  if (note.length > most) throw new EventError(400, `Keep it under ${most} characters.`);
+  return note;
+}
+
+/** Saves what someone is up for. They can change it until the first list appears. */
+export async function saveWish(db: Command, code: string, member: Member | null, body: Record<string, unknown>) {
+  const { event, me } = await loadForIdeas(db, code, member);
+  if (event.ideas) throw new EventError(409, "The ideas are in. Ask for a change below the list instead.");
+  const wants = WANTS.filter((w) => Array.isArray(body.wants) && body.wants.includes(w));
+  const note = readNote(body.note, 400);
+  if (wants.length === 0 && !note) throw new EventError(400, "Tap at least one thing you're up for.");
+  await db("HSET", eventKey(code), `wish:${me}`, JSON.stringify({ wants, note }));
+}
+
+/** Everyone can vote for as many options as they like, and change their mind. */
+export async function saveVotes(db: Command, code: string, member: Member | null, body: Record<string, unknown>) {
+  const { event, me } = await loadForIdeas(db, code, member);
+  if (!event.ideas || body.round !== event.ideas.round) throw new EventError(409, "There's a newer list. Please vote on that one.");
+  const count = event.ideas.options.length;
+  const picks = Array.isArray(body.picks) ? [...new Set(body.picks)] : [];
+  if (picks.some((p) => !Number.isInteger(p) || p < 0 || p >= count)) throw new EventError(400, "Choose from the list.");
+  await db("HSET", eventKey(code), `vote:${me}`, `${event.ideas.round}:${picks.join(",")}`);
+}
+
+/** Makes the first list, or a new one when someone asks for a change. */
+export async function makeIdeas(db: Command, code: string, member: Member | null, body: Record<string, unknown>, keys: Keys) {
+  if ((await db("SET", ideasLockKey(code), 1, "NX", "EX", 75)) !== "OK") {
+    throw new EventError(409, "Ideas are already on the way. They'll appear here in a few seconds.");
+  }
+  try {
+    const { event, me, result } = await loadForIdeas(db, code, member);
+    const text = readNote(body.change, 200);
+    // Someone else got there first. Their list is on its way to this phone.
+    if (event.ideas && !text) return false;
+    if (event.wishes.size === 0) throw new EventError(400, "Someone needs to say what they're up for first.");
+    if (event.rounds >= MAX_ROUNDS) throw new EventError(429, `Each group gets ${MAX_ROUNDS} lists, and you've used them all.`);
+
+    const people = event.people.filter((p) => result.counted.includes(p.id));
+    const answered = people.filter((p) => event.wishes.has(p.id));
+    const outcome = await findIdeas(
+      {
+        wishes: answered.map((p) => event.wishes.get(p.id)!),
+        silent: people.length - answered.length,
+        spot: result.spot,
+        when: formatMeetingTime(event.meetAt),
+        ...(event.ideas && text && { change: { text, seen: event.ideas.options.map((o) => o.name) } }),
+      },
+      keys,
+      db,
+    );
+    if (!outcome.ok) {
+      if (outcome.problem === "limit") throw new EventError(429, "We've used up this month's ideas. You can still search Google Maps below.", "ideas limit reached");
+      throw new EventError(503, "We couldn't get ideas just now. Try again, or search Google Maps below.", "failed: ideas");
+    }
+    // Claude only knows "Person 1", so put the real names back here.
+    const named = (words: string) => words.replace(/\bPerson (\d+)\b/g, (same, n) => answered[Number(n) - 1]?.name ?? same);
+    const round = Number(await db("HINCRBY", eventKey(code), "rounds", 1));
+    const { ideas } = outcome;
+    await db("HSET", eventKey(code), "ideas", JSON.stringify({
+      round,
+      suitsEveryone: ideas.suitsEveryone,
+      intro: named(ideas.intro),
+      options: ideas.options.map((o) => ({ ...o, why: named(o.why) })),
+      ...(event.ideas && text && { change: { by: people.find((p) => p.id === me)!.name, text } }),
+    }));
+    return true;
+  } finally {
+    await db("DEL", ideasLockKey(code));
+  }
 }

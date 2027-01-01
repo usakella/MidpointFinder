@@ -12,7 +12,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 6. The organizer can find the midpoint once they have added their own trip and at least one other person has joined. Once everyone has joined, anyone in the group can. The app asks "Is everyone's info right?" first and says how many people will be counted.
 7. Everyone sees the midpoint, why it was chosen, and each person's neighborhood and way of travelling. The person who found it also sees everyone's travel time and distance, rounded to 5 minutes and half a mile. Everyone gets a button that opens their own route in Google Maps.
 8. The event locks. Nobody can join, leave or change their trip.
-9. Everyone sees "What are you looking to do in this area?" with "Grab drinks", "Eat at a restaurant" and "Do an activity". Each opens a Google Maps search at the midpoint. A list of the top 5 or 6 places comes later.
+9. Everyone sees "What are you looking to do in this area?" with "Grab drinks", "Eat at a restaurant" and "Do an activity". Each opens a Google Maps search at the midpoint. When group ideas are switched on, they replace these buttons, which stay as the backup.
 10. Everyone is asked "Does this spot feel fair?"
 11. To start over, people tap "Find new midpoint" in the navigation bar.
 
@@ -47,13 +47,14 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - Count links created, people joined, midpoints found, fairness answers and failures by cause, per day.
 - Store totals only, never names, locations or links. Read them from the database, not from a page on the site.
 
-## Next: ideas for what to do, as a group
-Agreed on 2026-12-31, not built yet.
+## Ideas for what to do, as a group
 1. Under the midpoint, each person taps what they're up for: food, drinks, coffee, something active, culture. They can pick several.
 2. Below that is an optional box: "Describe important things to consider. For example: if you picked food, do you have any dietary restrictions? If so, list them out. Is there a specific vibe you prefer for the restaurant, budget limits, etc?"
-3. Once everyone has answered, or someone taps "Get ideas now", everyone sees the same list of about five real places near the midpoint, each with why it suits the group.
+3. Once everyone has answered, or someone taps "Get ideas now", everyone sees the same answer. If one real place near the midpoint suits everyone, show only that one. If not, show 2 or 3 and explain why each is recommended. (Changed 2027-01-01, was about five.)
 4. People tap a thumbs up on every place they'd be happy with. The place with the most moves to the top.
-5. Anyone can ask for something different, up to about five times per group. Everyone sees the request and the new list.
+5. Anyone can ask for something different, with up to five lists per group in total. Everyone sees the request and the new list.
+- Places must come from Google Maps, within a mile of the midpoint, and link to it.
+- Say so when something can't be checked, such as tonight's events, what's trending, or whether food is safe for an allergy.
 - Spend at most $5 a month on AI, then show the three Google Maps buttons instead.
 - Send the AI what people wrote and the midpoint, never names or starting points.
 

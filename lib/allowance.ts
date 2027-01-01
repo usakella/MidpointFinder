@@ -38,12 +38,17 @@ function asCount(value: unknown): number {
 }
 
 /** Takes the lookups if they all fit in what's left this month. Takes none if they don't. */
-export async function reserve(lookups: number, command: Command, now = new Date()): Promise<boolean> {
+export async function reserve(
+  lookups: number,
+  command: Command,
+  now = new Date(),
+  counter = { name: "google-lookups", limit: MONTHLY_LOOKUPS },
+): Promise<boolean> {
   if (!Number.isInteger(lookups) || lookups <= 0) throw new Error("Lookups must be a positive whole number.");
-  const key = monthKey(now);
+  const key = monthKey(now).replace("google-lookups", counter.name);
   // The database adds and answers in one step, so two groups can't take the same lookups.
   const total = asCount(await command("INCRBY", key, lookups));
-  if (total <= MONTHLY_LOOKUPS) {
+  if (total <= counter.limit) {
     return true;
   }
   await command("DECRBY", key, lookups);

@@ -42,7 +42,7 @@ export function EventPage({ code, live }: { code: string; live: boolean }) {
     <>
       {problem && <p className="error" role="alert">{problem.message}</p>}
       {event.result ? (
-        <Results event={event} result={event.result} times={times} live={live} />
+        <Results event={event} result={event.result} times={times} live={live} onChange={changed} />
       ) : (
         <Lobby event={event} live={live} onChange={changed} onTimes={setTimes} />
       )}

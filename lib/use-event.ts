@@ -11,7 +11,10 @@ function waitTime(openFor: number): number {
   return 60 * SECOND;
 }
 
-/** Keeps an event up to date. Stops when the page is hidden and once there's a midpoint. */
+/** With ideas on, the list and votes keep changing after the midpoint is found. */
+const isFinished = (event: EventView) => event.result !== null && event.ideas === null;
+
+/** Keeps an event up to date. Stops when the page is hidden and once nothing more can change. */
 export function useEvent(code: string) {
   const [event, setEvent] = useState<EventView | null>(null);
   const [problem, setProblem] = useState<{ gone: boolean; message: string } | null>(null);
@@ -21,7 +24,7 @@ export function useEvent(code: string) {
 
   const update = useCallback((next: EventView) => {
     version.current++;
-    finished.current = next.result !== null;
+    finished.current = isFinished(next);
     setEvent(next);
     setProblem(null);
   }, []);
@@ -40,7 +43,7 @@ export function useEvent(code: string) {
       try {
         const next = await getEvent(code);
         if (!stopped && asked === version.current) {
-          finished.current = next.result !== null;
+          finished.current = isFinished(next);
           setEvent(next);
           setProblem(null);
         }

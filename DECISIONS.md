@@ -209,7 +209,8 @@ The main technical choices for the first slice.
 - **Alternatives:** Keep 12 and only fix the car estimate, which still missed that spot. Or spread the 12 spots further apart, which barely helped in the simulation.
 - **What we give up:** About 80 people a month compared with 12, and a better spot can still be missed. The simulation in evals/RESULTS.md estimates how often.
 - **How we avoid fooling ourselves:** The check page now uses five new groups, because the first five shaped this fix.
-- **What would change our mind:** The new groups showing misses of more than 5 minutes, or running out of lookups.
+- **What the new groups showed (2027-01-01):** 3 of 5 had the same winner. In the other two, the longest trip was 3 minutes shorter and 2 minutes longer, so no group lost more than 5 minutes.
+- **What would change our mind:** More groups showing misses of more than 5 minutes, or running out of lookups.
 
 ## 26. Offer "Subway" and "Subway + bus"
 
@@ -219,3 +220,25 @@ The main technical choices for the first slice.
 - **What we give up:** One more choice on the form. New Jersey and Staten Island trips could include a commuter train. 
 - **What real Google routes showed (2026-12-31):** 10 of 10 as hoped. Both Jersey City area trips used PATH, no "Subway" trip used a bus, and the St. George trip used the ferry.
 - **What would change our mind:** Subway trips that turn out to use buses, or Jersey City trips without PATH.
+
+## 27. Suggest places with Claude and Google together
+
+- **Choice (2027-01-01):** Claude decides what to search for, our code searches Google Maps, then Claude picks from the results. Claude answers with a reference like "A0", and our code adds the name and link from Google.
+- **Why:** Claude can't invent a place, because anything not in Google's results is dropped. Our code also drops places over a mile away, since Google only leans toward an area.
+- **Alternatives:** Ask Claude directly, which risks places that closed or never existed. Or let Claude search freely in a longer conversation, which costs more and is harder to test.
+- **What we give up:** Claude only sees up to 15 places per list. It also can't see tonight's events or what's trending, so it says so.
+- **What would change our mind:** Evals showing that good places are often missing from Google's results.
+
+## 28. Show one place if it suits everyone, otherwise 2 or 3
+
+- **Choice (2027-01-01):** One answer when a single place works for the whole group. Otherwise 2 or 3, with who each suits and what it misses.
+- **Why:** The group wants a decision, not a list to scroll through.
+- **What we give up:** Variety. "Want something different?" covers that.
+- **What would change our mind:** Groups often asking for a change after seeing one place.
+
+## 29. Cap AI spending at $5 a month
+
+- **Choice (2027-01-01):** Before each list, set aside the most it could cost, then give back what it didn't use. Stop when $5 could be passed. Each group gets 5 lists, and each visitor 25 a day. Test links and the public site share the $5.
+- **Why:** Prepaid credits with auto-reload off are the real stop. Our counter stops earlier, so people get a clear message and the Google Maps buttons.
+- **Model:** Start with Claude Opus 5.6, the strongest of the three we'd consider. The evals will show if Sonnet or Haiku is good enough for less. Changing it is one setting, `AI_MODEL`.
+- **What we give up:** With Opus, the last 20 cents or so of each month can't be used. If a request times out, we count it at its highest possible cost.

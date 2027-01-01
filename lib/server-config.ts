@@ -33,5 +33,11 @@ export const googleKey = () => process.env.GOOGLE_MAPS_API_KEY || null;
 /** The app uses Google only when this is switched on. Otherwise it uses sample times. */
 export const isLive = () => process.env.LIVE_TRAVEL_TIMES === "on";
 
+/** Null hides group ideas, and people get the plain Google Maps buttons instead. */
+export function ideaKeys(): { claude: string; google: string; model?: string } | null {
+  const { ANTHROPIC_API_KEY: claude, GOOGLE_MAPS_API_KEY: google, AI_MODEL: model } = process.env;
+  return claude && google ? { claude, google, model } : null;
+}
+
 /** Test links and the public site are counted separately. */
 export const isPublicSite = () => process.env.VERCEL_ENV === "production";

@@ -28,8 +28,10 @@ These go in Vercel under Settings, then Environment Variables. Never put them in
 
 | Name | What it is |
 |---|---|
-| `GOOGLE_MAPS_API_KEY` | Google key, restricted to the Routes API |
+| `GOOGLE_MAPS_API_KEY` | Google key, restricted to the Routes API and Maps Grounding Lite API |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds events, daily counts and the monthly limit |
+| `ANTHROPIC_API_KEY` | Claude key, for group ideas. Without it, people get the three Google Maps buttons |
+| `AI_MODEL` | Optional. `claude-opus-5-6` if empty. Also works with `claude-sonnet-5-6` and `claude-haiku-5-5` |
 | `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
 
 `/trial` shows which trains and buses Google uses, and whether checking 15 spots misses a better one. It is hidden on the public site.
@@ -43,6 +45,8 @@ HGETALL stats:2027-01
 ```
 
 Use `stats-test:2027-01` for the private test link.
+
+To see AI spending this month, in millionths of a dollar: `GET ai-spend:2027-01`. So 1500000 is $1.50.
 
 For daily and weekly tables, create a file called `.env.local` in this folder with the two values below. It is never sent to GitHub. Then run `npm run stats`, or `npm run stats -- test` for the test link.
 

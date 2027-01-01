@@ -7,20 +7,42 @@ import { MODE_LABELS, formatMiles, formatMinutes } from "@/lib/format";
 import { getNeighborhood } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
 import { SEARCHES, routeLink, searchLink } from "@/lib/places";
+import { Ideas } from "./Ideas";
 import { Badge, Lines } from "./Lines";
 
-export function Results({ event, result, times, live }: {
+export function Results({ event, result, times, live, onChange }: {
   event: EventView;
   result: NonNullable<EventView["result"]>;
   /** Only for the person who found the midpoint, until they leave the page. */
   times: Times | null;
   live: boolean;
+  onChange: (event: EventView) => void;
 }) {
   const spot = getNeighborhood(result.spot).name;
   const people = event.people.filter((p) => result.counted.includes(p.id));
   const me = people.find((p) => p.id === event.you?.id);
   const tripOf = (id: string) => times?.trips.find((t) => t.id === id);
   const longest = Math.max(1, ...(times?.trips.map((t) => t.minutes) ?? []));
+
+  const searches = (
+    <section className="stack-small" aria-labelledby="activity">
+      <h2 id="activity">What are you looking to do in this area?</h2>
+      <div className="activities">
+        {SEARCHES.map((s) => (
+          <a
+            key={s.id}
+            className={`button activity-${s.id}`}
+            href={searchLink(result.spot, s.what)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {s.label}
+          </a>
+        ))}
+      </div>
+      <p className="hint">Opens a Google Maps search in {spot}.</p>
+    </section>
+  );
 
   return (
     <div className="stack">
@@ -72,23 +94,11 @@ export function Results({ event, result, times, live }: {
         </p>
       </section>
 
-      <section className="stack-small" aria-labelledby="activity">
-        <h2 id="activity">What are you looking to do in this area?</h2>
-        <div className="activities">
-          {SEARCHES.map((s) => (
-            <a
-              key={s.id}
-              className={`button activity-${s.id}`}
-              href={searchLink(result.spot, s.what)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {s.label}
-            </a>
-          ))}
-        </div>
-        <p className="hint">Opens a Google Maps search in {spot}.</p>
-      </section>
+      {event.ideas ? (
+        <Ideas event={event} ideas={event.ideas} me={me?.id ?? null} onChange={onChange} fallback={searches} />
+      ) : (
+        searches
+      )}
 
       {me && <FairnessQuestion code={event.code} answered={event.you?.answered ?? false} />}
     </div>

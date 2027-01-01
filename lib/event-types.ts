@@ -19,7 +19,30 @@ export type EventView = {
   meetAt: string;
   people: PersonView[];
   result: { spot: SpotId; reason: string; foundBy: string; counted: string[] } | null;
+  /** Null when ideas are switched off, or before there's a midpoint. */
+  ideas: IdeasView | null;
   you: { id: string; organizer: boolean; joined: boolean; canFind: boolean; answered: boolean } | null;
+};
+
+export const WANTS = ["Food", "Drinks", "Coffee", "Something active", "Culture"] as const;
+
+export type IdeaOption = { name: string; url: string; kind: string; why: string };
+export type IdeasView = {
+  /** What each person said they're up for. */
+  answers: { id: string; wants: string[]; note: string }[];
+  /** The latest list, or null before the first one. */
+  latest: {
+    round: number;
+    suitsEveryone: boolean;
+    intro: string;
+    options: IdeaOption[];
+    /** What someone asked to change, if this list answers that. */
+    change?: { by: string; text: string };
+  } | null;
+  /** For each option in the latest list, the people who'd be happy with it. */
+  votes: string[][];
+  roundsLeft: number;
+  finding: boolean;
 };
 
 /** Saved on the phone. Proves which person in the event this is. */

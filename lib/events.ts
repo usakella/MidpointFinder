@@ -6,7 +6,7 @@ import { NEIGHBORHOODS, type NeighborhoodId } from "./neighborhoods.ts";
 import { fromNewYork } from "./new-york-time.ts";
 import { blurPoint, nearestNeighborhood, type Point } from "./start.ts";
 import type { Stat } from "./stats.ts";
-import type { Mode } from "./travel.ts";
+import { MODES, type Mode } from "./travel.ts";
 
 /**
  * Shared events. Each one is a single record in the database, `event:<code>`.
@@ -22,7 +22,6 @@ export const LOCATION_LIMIT_WHEN_FULL = 2 * HOUR;
 /** The whole event is deleted this long after the meeting time. */
 export const EVENT_KEPT_AFTER_MEETING = 24 * HOUR;
 
-const MODES: Mode[] = ["subway", "car", "walk"];
 const ORGANIZER = "organizer";
 
 /** A problem worth showing to the person, in words they can use. */
@@ -78,7 +77,7 @@ function readJoin(body: Record<string, unknown>): JoinInput {
     const point = blurPoint({ lat, lng });
     const neighborhood = nearestNeighborhood(point);
     if (!neighborhood) {
-      throw new EventError(400, "You look too far from New York City for this version. Pick a neighborhood instead.");
+      throw new EventError(400, "You look too far from New York City for this version. Search for a neighborhood instead.");
     }
     return { name, mode, neighborhood, point };
   }
@@ -287,6 +286,7 @@ export async function removePerson(db: Command, code: string, member: Member | n
   if (removed === 1) await db("HINCRBY", eventKey(code), "joined", -1);
 }
 
+const NO_SPOT = "We couldn't find a spot everyone can get to. Try changing how someone is travelling.";
 const TRY_AGAIN = "We couldn't get travel times just now. Please try again in a few minutes.";
 
 /** Works out the midpoint once, saves it without any travel times, and deletes every location. */
@@ -317,6 +317,7 @@ export async function findEventMidpoint(
     const answer = await calculate(people, fromNewYork(event.meetAt), google && { ...google, db });
     if (!answer.ok) {
       if (answer.problem === "limit") throw new EventError(429, LIMIT_MESSAGE, "monthly limit reached");
+      if (answer.problem === "no spot") throw new EventError(422, NO_SPOT, "failed: no spot");
       throw new EventError(503, TRY_AGAIN, answer.problem === "google" ? "failed: Google" : "failed: counter");
     }
 

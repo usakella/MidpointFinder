@@ -1,6 +1,6 @@
 # MidpointFinder
 
-A website that finds a fair place for a group of friends to meet in New York City.
+A website that finds a fair place for a group of friends to meet in New York City, Jersey City and Hoboken.
 
 Friends join from a shared link, and the app picks the fairest neighborhood using Google Maps travel times.
 
@@ -16,11 +16,11 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Without the settings below, it uses made-up travel times and keeps events in memory.
+Then open http://localhost:3000. Without the settings below, it uses rough made-up travel times and keeps events in memory.
 
 `npm test` checks the fairness rule, joining, privacy, deletion, the monthly limit and the sample data.
 
-`npm run eval` scores the fairness rule and sample travel times against real people's answers. See [evals/RESULTS.md](evals/RESULTS.md).
+`npm run eval` scores the fairness rule and rough travel estimates against real people's answers. See [evals/RESULTS.md](evals/RESULTS.md).
 
 ## Settings for real travel times
 
@@ -32,7 +32,7 @@ These go in Vercel under Settings, then Environment Variables. Never put them in
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration. Holds events, daily counts and the monthly limit |
 | `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
 
-`/trial` compares Google's times with the sample guesses. It is hidden on the public site.
+`/trial` shows which trains and buses Google uses, and whether checking 12 spots misses a better one. It is hidden on the public site.
 
 ## See how it's doing
 
@@ -50,3 +50,5 @@ For daily and weekly tables, create a file called `.env.local` in this folder wi
 KV_REST_API_URL=
 KV_REST_API_READ_ONLY_TOKEN=
 ```
+
+The neighborhood list in `lib/starting-areas.json` comes from the NYC Department of City Planning, shared by NYU. We added Nolita, Hoboken and the Jersey City areas.

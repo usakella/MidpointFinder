@@ -132,13 +132,13 @@ test("finding the midpoint deletes every location and saves no travel times", as
   assert.doesNotMatch(saved, LEAK);
 });
 
-test("a phone location is used for the calculation and costs 16 lookups, a picked one 15", async () => {
+test("a phone location is used for the calculation and costs 12 lookups, a picked one 11", async () => {
   const { code, member: ana } = await make(2);
   await join(code, ana, { point: HOME });
   await join(code, null);
   await findEventMidpoint(db, code, ana, GOOGLE);
   assert.match(JSON.stringify(googleCalls.map((c) => c.origins)), /40\.743/);
-  assert.equal(await db("GET", monthKey(new Date())), "31");
+  assert.equal(await db("GET", monthKey(new Date())), "23");
 });
 
 test("locations are deleted 2 hours after everyone has joined", async () => {

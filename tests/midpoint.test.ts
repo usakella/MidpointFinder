@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { pickFairest, score } from "../lib/fairness.ts";
-import { explain, findMidpoint, type Traveler } from "../lib/midpoint.ts";
-import { NEIGHBORHOODS } from "../lib/neighborhoods.ts";
+import { SPOTS_CHECKED, explain, findMidpoint, shortlist, type Traveler } from "../lib/midpoint.ts";
+import { MEETING_SPOTS, NEIGHBORHOODS, getNeighborhood, searchNeighborhoods } from "../lib/neighborhoods.ts";
 import { SEARCHES, routeLink, searchLink } from "../lib/places.ts";
-import { getTrip, type Mode } from "../lib/travel.ts";
+import { MODES, getTrip, type Trip } from "../lib/travel.ts";
 
-const MODES: Mode[] = ["subway", "car", "walk"];
 const option = (spot: string, minutes: number[], miles = minutes) => ({
   spot,
   trips: minutes.map((m, i) => ({ minutes: m, miles: miles[i] })),
@@ -55,37 +54,82 @@ test("one person is not a group", () => {
   assert.throws(() => pickFairest([option("A", [10])]));
 });
 
-test("every sample trip is believable and the same in both directions", () => {
+test("every estimate is believable and the same in both directions", () => {
   for (const a of NEIGHBORHOODS)
-    for (const b of NEIGHBORHOODS)
+    for (const b of MEETING_SPOTS)
       for (const mode of MODES) {
         const trip = getTrip(a.id, b.id, mode);
         const label = `${a.name} to ${b.name} by ${mode}`;
-        assert.ok(trip.minutes >= 5 && trip.minutes <= 240, `${label}: ${trip.minutes} min`);
-        assert.ok(trip.miles > 0 && trip.miles <= 12, `${label}: ${trip.miles} mi`);
         assert.deepEqual(trip, getTrip(b.id, a.id, mode), label);
+        if (mode !== "walk") assert.ok(trip, label);
+        if (!trip) continue;
+        assert.ok(trip.minutes >= 5 && trip.minutes <= 600, `${label}: ${trip.minutes} min`);
+        assert.ok(trip.miles > 0 && trip.miles <= 40, `${label}: ${trip.miles} mi`);
       }
 });
 
-test("on every sample pair, the winner obeys the rule and is explained in one sentence", () => {
-  for (const a of NEIGHBORHOODS)
-    for (const b of NEIGHBORHOODS)
+test("on every pair of meeting spots, the winner obeys the rule and is explained in one sentence", () => {
+  for (const a of MEETING_SPOTS)
+    for (const b of MEETING_SPOTS)
       for (const mode of MODES) {
         const people: Traveler[] = [{ from: a.id, mode }, { from: b.id, mode: "subway" }];
         const w = findMidpoint(people);
-        const all = NEIGHBORHOODS.map((n) =>
-          score({ spot: n.id, trips: people.map((p) => getTrip(p.from, n.id, p.mode)) }),
-        );
+        assert.ok(w, `${a.name} and ${b.name}`);
+        const all = MEETING_SPOTS.map((n) => people.map((p) => getTrip(p.from, n.id, p.mode)))
+          .filter((trips): trips is Trip[] => trips.every((t) => t !== null))
+          .map((trips) => score({ spot: "", trips }));
         const best = Math.min(...all.map((s) => s.longest));
         assert.ok(w.longest <= best + 4);
         if (w.decidedBy === "fastest") assert.ok(w.longest === best && w.gap < 15);
-        else for (const s of all.filter((x) => x.longest <= best + 4)) assert.ok(w.gap <= s.gap);
-        assert.equal(explain(w).match(/\.(\s|$)/g)?.length, 1);
+        assert.equal(explain(w).replace("St. George", "St George").match(/\.(\s|$)/g)?.length, 1);
       }
 });
 
+test("two people anywhere in the city get a full shortlist to compare", () => {
+  for (const a of NEIGHBORHOODS) {
+    const spots = shortlist([{ from: a.id, mode: "subway" }, { from: "midtown", mode: "subway-bus" }]);
+    assert.equal(new Set(spots).size, SPOTS_CHECKED, a.name);
+  }
+});
+
+test("friends in the same part of the city aren't sent to Manhattan", () => {
+  const borough = (...from: string[]) =>
+    getNeighborhood(findMidpoint(from.map((f) => ({ from: f, mode: "subway" as const })))!.spot).borough;
+  assert.equal(borough("flushing", "bayside"), "Queens");
+  assert.equal(borough("canarsie", "bushwick"), "Brooklyn");
+  assert.equal(borough("journal-square", "hoboken"), "New Jersey");
+  assert.equal(borough("tottenville", "new-dorp"), "Staten Island");
+});
+
+test("people who can't walk to each other have no spot, instead of a wrong one", () => {
+  const people: Traveler[] = [{ from: "jersey-city", mode: "walk" }, { from: "soho", mode: "walk" }];
+  assert.deepEqual(shortlist(people), []);
+  assert.equal(findMidpoint(people), null);
+  // If one of them takes the train, they meet where the other can walk.
+  const spot = findMidpoint([people[0], { from: "soho", mode: "subway" }])?.spot;
+  assert.equal(spot, "jersey-city");
+});
+
+test("every neighborhood has its own id and name, and can be found by typing it", () => {
+  assert.equal(new Set(NEIGHBORHOODS.map((n) => n.id)).size, NEIGHBORHOODS.length);
+  assert.equal(new Set(NEIGHBORHOODS.map((n) => n.name)).size, NEIGHBORHOODS.length);
+  for (const n of NEIGHBORHOODS) assert.ok(searchNeighborhoods(n.name).includes(n), n.name);
+});
+
+test("search forgives capitals, punctuation and other names", () => {
+  const first = (typed: string) => searchNeighborhoods(typed)[0]?.name;
+  assert.equal(first("bush"), "Bushwick");
+  assert.equal(first("hells kitchen"), "Hell's Kitchen");
+  assert.equal(first("bedford-stuy"), "Bed-Stuy");
+  assert.equal(first("financial"), "FiDi");
+  assert.equal(first("st george"), "St. George");
+  assert.ok(searchNeighborhoods("jersey city", 20).some((n) => n.name === "Journal Square"));
+  assert.deepEqual(searchNeighborhoods("  "), []);
+  assert.deepEqual(searchNeighborhoods("zzz"), []);
+});
+
 test("Google Maps links name the midpoint and never where someone starts", () => {
-  for (const n of NEIGHBORHOODS) {
+  for (const n of MEETING_SPOTS) {
     for (const s of SEARCHES) assert.ok(new URL(searchLink(n.id, s.what)).searchParams.get("query")?.includes(n.name));
     const route = new URL(routeLink(n.id, "subway"));
     assert.equal(route.searchParams.get("travelmode"), "transit");

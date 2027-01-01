@@ -16,6 +16,7 @@ export function formatMiles(miles: number): string {
 
 export const MODE_LABELS: Record<Mode, string> = {
   subway: "Subway",
+  "subway-bus": "Subway + bus",
   car: "Car/Uber",
   walk: "Walking",
 };

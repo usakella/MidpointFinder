@@ -41,19 +41,34 @@ Made by `npm run eval`. Don't edit this file by hand.
 The app rule was written after rounds 1 and 2, and before round 3. Round 3 is its only fair test so far.
 Every answer comes from one person.
 
-## Are the sample travel times right?
+## Are our rough estimates right?
 
-| Trip | Way | Expected | Sample | Result |
+Estimates only choose which spots to ask Google about. Google's times decide the winner.
+
+| Trip | Way | Expected | Estimate | Result |
 |---|---|---|---|---|
-| Kips Bay to Williamsburg | Subway | 15 to 25 | 28 | **3 min too long** |
-| Kips Bay to Williamsburg | Car/Uber | 30 to 40 | 23 | **7 min too short** |
-| Kips Bay to Union Square | Subway | 7 to 13 | 10 | OK |
+| Kips Bay to Williamsburg | Subway | 15 to 25 | 18 | OK |
+| Kips Bay to Williamsburg | Car/Uber | 30 to 40 | 22 | **8 min too short** |
+| Kips Bay to Union Square | Subway | 7 to 13 | 12 | OK |
 | Kips Bay to Union Square | Walking | 17 to 23 | 17 | OK |
-| Kips Bay to East Village | Subway | 12 to 18 | 16 | OK |
+| Kips Bay to East Village | Subway | 12 to 18 | 13 | OK |
 | Kips Bay to East Village | Walking | 30 to 35 | 24 | **6 min too short** |
-| Kips Bay to Chelsea | Subway | 20 to 25 | 20 | OK |
+| Kips Bay to Chelsea | Subway | 20 to 25 | 14 | **6 min too short** |
 | Kips Bay to Chelsea | Walking | 42 to 48 | 28 | **14 min too short** |
-| Kips Bay to Midtown | Subway | 7 to 13 | 17 | **4 min too long** |
+| Kips Bay to Midtown | Subway | 7 to 13 | 13 | OK |
 | Kips Bay to Midtown | Walking | 15 to 20 | 23 | **3 min too long** |
 
-4 of 10 trips fit.
+5 of 10 trips fit.
+
+## Does checking only some of the spots miss a better one?
+
+A simulation with 2,000 made-up groups of 2 to 5. It assumes real times are up to 25% or 40% off our estimates, so it is not proof. The private check page compares real Google times.
+
+| Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |
+|---|---|---|---|---|
+| 8 | 618 | 25% | 90% | 4% |
+| 8 | 618 | 40% | 75% | 16% |
+| 12 | 412 | 25% | 96% | 1% |
+| 12 | 412 | 40% | 87% | 7% |
+| 16 | 309 | 25% | 99% | 0% |
+| 16 | 309 | 40% | 94% | 3% |

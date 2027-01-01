@@ -1,4 +1,4 @@
-import type { NeighborhoodId } from "./neighborhoods.ts";
+import type { NeighborhoodId, SpotId } from "./neighborhoods.ts";
 import type { Mode, Trip } from "./travel.ts";
 
 /** What the browser is allowed to see. Never includes an exact location. */
@@ -18,7 +18,7 @@ export type EventView = {
   /** New York time, like "2027-01-08T19:00". */
   meetAt: string;
   people: PersonView[];
-  result: { spot: NeighborhoodId; reason: string; foundBy: string; counted: string[] } | null;
+  result: { spot: SpotId; reason: string; foundBy: string; counted: string[] } | null;
   you: { id: string; organizer: boolean; joined: boolean; canFind: boolean; answered: boolean } | null;
 };
 

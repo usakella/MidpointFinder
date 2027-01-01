@@ -102,11 +102,13 @@ The main technical choices for the first slice.
 - **Choice (2026-12-30):** Use Google Maps for subway, car and walking times. It stays switched off until a small trial against trips we know looks right.
 - **Why:** One source covers all three, and it includes predicted traffic. Our sample formula for cars was a flat 5 minutes a mile, which is not how New York traffic works.
 - **Alternatives:** MTA schedules, which are free and can be stored, but cover only the subway and would need our own route planner.
-- **What we give up:** Google's times can't be saved, so results vary from day to day and the fairness rule has to be tested on fixed numbers. Starting points are also sent to Google. "Subway" is a preference, so a route may include a bus.
+- **What we give up:** Google's times can't be saved, so results vary from day to day and the fairness rule has to be tested on fixed numbers. Starting points are also sent to Google. "Subway" is a preference, so a route may include a bus. The check page on test links shows which trains and buses Google really uses.
 - **What would change our mind:** The trial showing poor subway times, or the monthly limit being too small for the pilot.
 - **How friends see the result:** See decision 19.
 
 ## 13. Stop at 330 people a month so it never costs money
+
+*Updated again 2026-12-31: each person now takes up to 12 lookups, so the limit covers about 410 people. See decision 25.*
 
 *Updated 2026-12-31: a shared phone location needs 16 lookups instead of 15, so the same limit now covers about 310 to 330 people.*
 
@@ -188,3 +190,29 @@ The main technical choices for the first slice.
 - **Alternatives:** An analytics service, which gives charts and visitor journeys but sends data about our users to another company.
 - **What we give up:** Charts, alerts, and knowing where people drop out. If the database itself goes down, that failure can't be counted.
 - **What would change our mind:** Needing to know why people leave partway, or missing an outage.
+
+## 24. Let people start anywhere, and meet in 30 places
+
+*Decision 23, about fairness feedback, is on the feedback-details branch.*
+
+- **Choice (2026-12-31):** Separate where people can start (287 neighborhoods, from the city's own list plus Jersey City and Hoboken) from where they can meet (30 spots across the five boroughs and Jersey City). People search by typing.
+- **Why:** With only 16 mostly Manhattan spots, two friends in Queens could be sent to Manhattan.
+- **Alternatives:** Google's address search, which is more exact but adds another Google limit and asks for a home address. Or only adding Bushwick and Jersey City, which still leaves most of the city out.
+- **What we give up:** A neighborhood is less exact than an address, especially in big ones. The 30 spots are our own picks, and some areas have no spot nearby.
+- **What would change our mind:** Groups saying the spot is fair but they'd never go there, or asking for the same missing area.
+
+## 25. Check 12 of the 30 spots for each group
+
+- **Choice (2026-12-31):** Use rough distance estimates to choose the 12 quickest-looking spots, then let Google's times decide between them.
+- **Why:** Checking all 30 would cover about 165 people a month for free. Checking 12 covers about 410.
+- **Alternatives:** Check 8 (about 620 people) or 16 (about 310).
+- **What we give up:** Sometimes a better spot isn't checked. In a simulation where real times were up to 25% off our estimates, the longest trip was no longer in 96% of groups, and over 5 minutes longer in 1%. At 40% off, those were 87% and 7%.
+- **What would change our mind:** The check page on test links showing bigger misses with real Google times.
+
+## 26. Offer "Subway" and "Subway + bus"
+
+- **Choice (2026-12-31):** Keep both, instead of one "Public transit" option. Subway includes PATH.
+- **Why:** Many New Yorkers avoid the bus, but some areas depend on it.
+- **How PATH works:** PATH lists its trains as rail, not subway. For trips that start or end in New Jersey or Staten Island we ask Google for all rail. Everywhere else we ask for subway only, so commuter trains like the LIRR stay out.
+- **What we give up:** One more choice on the form. New Jersey and Staten Island trips could include a commuter train. The Staten Island Ferry isn't something we can ask Google for, so those trips need checking.
+- **What would change our mind:** The check page showing buses in "Subway" trips, or Jersey City trips without PATH.

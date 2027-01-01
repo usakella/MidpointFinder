@@ -1,12 +1,13 @@
 /**
- * Scores the fairness rule and the sample travel times against real people's answers.
+ * Scores the fairness rule and the rough travel estimates against real people's answers.
  * Run with: npm run eval. Writes evals/RESULTS.md.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { SETTINGS, pickFairest, score, type Option } from "../lib/fairness.ts";
 import { MODE_LABELS } from "../lib/format.ts";
-import { getNeighborhood } from "../lib/neighborhoods.ts";
-import { getTrip } from "../lib/travel.ts";
+import { findMidpoint, shortlist, type Traveler } from "../lib/midpoint.ts";
+import { MEETING_SPOTS, NEIGHBORHOODS, getNeighborhood } from "../lib/neighborhoods.ts";
+import { MODES, getTrip } from "../lib/travel.ts";
 import { TRIAL_TRIPS, expectedRange, missBy } from "../lib/trial.ts";
 
 type Spot = "A" | "B";
@@ -61,6 +62,38 @@ const round2 = cases.filter((c) => c.set === "round 2");
 const round3 = cases.filter((c) => c.set === "round 3");
 const current = RULES[0];
 
+/**
+ * Would checking more spots change the winner? Real times differ from our estimates,
+ * so pretend each trip is up to `error` longer or shorter, and compare the shortlist
+ * with all the spots. Seeded, so every run gives the same numbers.
+ */
+function shortlistMisses(size: number, error: number, groups = 2000) {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed / 2147483647;
+  };
+  const any = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+  const all = MEETING_SPOTS.map((s) => s.id);
+  const transit = MODES.filter((m) => m !== "walk");
+  const extra: number[] = [];
+  for (let g = 0; g < groups; g++) {
+    const people: Traveler[] = Array.from({ length: 2 + Math.floor(random() * 4) }, () => ({ from: any(NEIGHBORHOODS).id, mode: any(transit) }));
+    const real = people.map((p) =>
+      all.map((spot) => {
+        const trip = getTrip(p.from, spot, p.mode)!;
+        return { ...trip, minutes: Math.round(trip.minutes * (1 - error + random() * 2 * error)) };
+      }),
+    );
+    const short = shortlist(people, size);
+    const best = findMidpoint(people, all, real)!;
+    const picked = findMidpoint(people, short, real.map((row) => short.map((spot) => row[all.indexOf(spot)])))!;
+    extra.push(picked.spot === best.spot ? 0 : Math.max(0, picked.longest - best.longest));
+  }
+  const percent = (n: number) => `${Math.round((100 * n) / groups)}%`;
+  return [percent(extra.filter((m) => m <= 0).length), percent(extra.filter((m) => m > 5).length)];
+}
+
 const lines = [
   "# Eval results",
   "",
@@ -87,19 +120,31 @@ const lines = [
   "The app rule was written after rounds 1 and 2, and before round 3. Round 3 is its only fair test so far.",
   "Every answer comes from one person.",
   "",
-  "## Are the sample travel times right?",
+  "## Are our rough estimates right?",
   "",
-  "| Trip | Way | Expected | Sample | Result |",
+  "Estimates only choose which spots to ask Google about. Google's times decide the winner.",
+  "",
+  "| Trip | Way | Expected | Estimate | Result |",
   "|---|---|---|---|---|",
   ...TRIAL_TRIPS.map((t) => {
-    const { minutes } = getTrip(t.from, t.to, t.mode);
+    const { minutes } = getTrip(t.from, t.to, t.mode)!;
     const [low, high] = expectedRange(t.expected);
     const miss = missBy(minutes, t.expected);
     const result = miss === 0 ? "OK" : `**${Math.abs(miss)} min too ${miss > 0 ? "long" : "short"}**`;
     return `| ${getNeighborhood(t.from).name} to ${getNeighborhood(t.to).name} | ${MODE_LABELS[t.mode]} | ${low} to ${high} | ${minutes} | ${result} |`;
   }),
   "",
-  `${TRIAL_TRIPS.filter((t) => missBy(getTrip(t.from, t.to, t.mode).minutes, t.expected) === 0).length} of ${TRIAL_TRIPS.length} trips fit.`,
+  `${TRIAL_TRIPS.filter((t) => missBy(getTrip(t.from, t.to, t.mode)!.minutes, t.expected) === 0).length} of ${TRIAL_TRIPS.length} trips fit.`,
+  "",
+  "## Does checking only some of the spots miss a better one?",
+  "",
+  "A simulation with 2,000 made-up groups of 2 to 5. It assumes real times are up to 25% or 40% off our estimates, so it is not proof. The private check page compares real Google times.",
+  "",
+  "| Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |",
+  "|---|---|---|---|---|",
+  ...[8, 12, 16].flatMap((size) =>
+    [0.25, 0.4].map((error) => `| ${size} | ${Math.floor(4950 / size)} | ${error * 100}% | ${shortlistMisses(size, error).join(" | ")} |`),
+  ),
   "",
 ];
 

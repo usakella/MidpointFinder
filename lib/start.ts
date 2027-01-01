@@ -2,7 +2,7 @@ import { NEIGHBORHOODS, type NeighborhoodId } from "./neighborhoods.ts";
 
 export type Point = { lat: number; lng: number };
 
-/** Farther than this from every listed neighborhood is outside the pilot area. */
+/** Farther than this from every listed neighborhood is outside the New York area. */
 const MAX_MILES = 10;
 
 /** About one city block. Enough for travel times, without keeping someone's doorstep. */

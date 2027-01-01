@@ -1,13 +1,13 @@
 # Product spec
 
 ## Problem
-Friends in big cities like New York live in different neighborhoods, so someone always travels longer or spends more to meet up. Map apps don't compare routes across a group, so it's hard to know what a fair meeting spot is. This website finds one. It must work on phones and desktop, and phones come first. We are piloting in New York City.
+Friends in big cities like New York live in different neighborhoods, so someone always travels longer or spends more to meet up. Map apps don't compare routes across a group, so it's hard to know what a fair meeting spot is. This website finds one. It must work on phones and desktop, and phones come first. We are piloting in New York City, Jersey City and Hoboken.
 
 ## User flow
 1. The organizer opens the site and taps "Find a midpoint".
 2. The organizer enters their name, picks the group size from a dropdown (2 to 7, including themselves) and says when the group is meeting.
 3. The organizer gets a link to share in a group chat.
-4. Each person, including the organizer, adds their name, says where they are starting from, and says whether they are coming by subway, car/Uber, or walking. For the starting point they can share their phone's location or pick a neighborhood from a list. The list is always offered, so nobody has to share a location. The organizer can also add a friend who can't open the link.
+4. Each person, including the organizer, adds their name, says where they are starting from, and says whether they are coming by subway, subway + bus, car/Uber, or walking. Subway includes the PATH train. For the starting point they can share their phone's location or search for any neighborhood in the area. Search is always offered, so nobody has to share a location. The organizer can also add a friend who can't open the link.
 5. While people join, everyone sees how many have joined, such as "3 of 5".
 6. The organizer can find the midpoint once they have added their own trip and at least one other person has joined. Once everyone has joined, anyone in the group can. The app asks "Is everyone's info right?" first and says how many people will be counted.
 7. Everyone sees the midpoint, why it was chosen, and each person's neighborhood and way of travelling. The person who found it also sees everyone's travel time and distance, rounded to 5 minutes and half a mile. Everyone gets a button that opens their own route in Google Maps.
@@ -18,7 +18,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## What makes a midpoint fair
 - Compare trips by travel time only. Distance is shown for information and never affects the choice. (Changed 2026-12-30. The first version also offered "distance only".)
-- Compare a list of possible meeting spots.
+- Compare a list of 30 possible meeting spots across the five boroughs and Jersey City. For each group, check the 12 that look quickest by rough estimate. People can start anywhere, not just at a meeting spot.
 - The ideal is a spot that is quick and equally far for everyone. When there isn't one, balance speed and fairness, and serve the majority. (Changed 2026-12-30, after talking to people and testing 18 example cases.)
 - Start with the spot where the longest trip is as short as possible. If tied, take the lowest total travel time.
 - If the gap between the longest and shortest trips there is under 15 minutes, that's fair enough. Pick it.
@@ -37,8 +37,8 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - Tell people this in one sentence before asking for their location.
 
 ## Travel times and the monthly limit
-- Travel times come from Google Maps for subway, car and walking, planned around the meeting time.
-- Never pay for lookups. Stop at 4,950 a month, which is about 310 to 330 people and stays inside Google's free allowance.
+- Travel times come from Google Maps for subway, subway + bus, car and walking, planned around the meeting time.
+- Never pay for lookups. Stop at 4,950 a month, which is about 410 people and stays inside Google's free allowance.
 - Don't save travel times, because Google doesn't allow it.
 - After that, say "We've reached this month's limit for calculating midpoints. Please try again next month."
 - If we can't tell how much of the limit is left, don't look anything up.
@@ -47,5 +47,15 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - Count links created, people joined, midpoints found, fairness answers and failures by cause, per day.
 - Store totals only, never names, locations or links. Read them from the database, not from a page on the site.
 
+## Next: ideas for what to do, as a group
+Agreed on 2026-12-31, not built yet.
+1. Under the midpoint, each person taps what they're up for: food, drinks, coffee, something active, culture. They can pick several.
+2. Below that is an optional box: "Describe important things to consider. For example: if you picked food, do you have any dietary restrictions? If so, list them out. Is there a specific vibe you prefer for the restaurant, budget limits, etc?"
+3. Once everyone has answered, or someone taps "Get ideas now", everyone sees the same list of about five real places near the midpoint, each with why it suits the group.
+4. People tap a thumbs up on every place they'd be happy with. The place with the most moves to the top.
+5. Anyone can ask for something different, up to about five times per group. Everyone sees the request and the new list.
+- Spend at most $5 a month on AI, then show the three Google Maps buttons instead.
+- Send the AI what people wrote and the midpoint, never names or starting points.
+
 ## Later versions, not now
-A list of real places near the midpoint, accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, a chatbot for choosing what to do, and suggesting when to walk instead of taking the subway, or the other way round.
+Accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, and suggesting when to walk instead of taking the subway, or the other way round.

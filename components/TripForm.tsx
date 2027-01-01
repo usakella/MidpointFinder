@@ -1,15 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { joinEvent } from "@/lib/client";
 import type { EventView, Member, PersonView } from "@/lib/event-types";
 import { MODE_LABELS } from "@/lib/format";
-import { NEIGHBORHOODS, getNeighborhood, type NeighborhoodId } from "@/lib/neighborhoods";
+import { getNeighborhood, searchNeighborhoods, type NeighborhoodId } from "@/lib/neighborhoods";
 import { blurPoint, nearestNeighborhood, type Point } from "@/lib/start";
-import type { Mode } from "@/lib/travel";
-
-const MODES = Object.keys(MODE_LABELS) as Mode[];
-const ALPHABETICAL = [...NEIGHBORHOODS].sort((a, b) => a.name.localeCompare(b.name));
+import { MODES, type Mode } from "@/lib/travel";
 
 type Joined = (event: EventView, member: Member | null) => void;
 
@@ -25,23 +22,70 @@ function ModePicker({ mode, onChange, legend }: { mode: Mode; onChange: (m: Mode
           </label>
         ))}
       </div>
+      <p className="hint">Subway includes the PATH train to New Jersey.</p>
     </fieldset>
   );
 }
 
-function NeighborhoodPicker({ label, value, onChange }: { label: string; value: string; onChange: (id: NeighborhoodId) => void }) {
+/** Type a few letters, then tap a match. There are too many neighborhoods for a dropdown. */
+function NeighborhoodPicker({ label, value, onChange }: {
+  label: string;
+  value: NeighborhoodId | "";
+  onChange: (id: NeighborhoodId | "") => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const id = useId();
+  if (value) {
+    const { name, borough } = getNeighborhood(value);
+    return (
+      <div className="chosen">
+        <p role="status"><strong>{name}</strong><small>{borough}</small></p>
+        <button type="button" className="text-button" aria-label="Change neighborhood" onClick={() => onChange("")}>Change</button>
+      </div>
+    );
+  }
+  const matches = searchNeighborhoods(typed);
+  const pick = (chosen: NeighborhoodId) => {
+    setTyped("");
+    onChange(chosen);
+  };
   return (
-    <label className="field">
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value as NeighborhoodId)}>
-        <option value="" disabled>Choose one</option>
-        {ALPHABETICAL.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
-      </select>
-    </label>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="search"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (matches[0]) pick(matches[0].id);
+        }}
+        placeholder="Start typing, like Astoria"
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      <div role="status">
+        {typed.trim() !== "" && matches.length === 0 && (
+          <p className="hint">No match. Try a nearby neighborhood or your borough.</p>
+        )}
+      </div>
+      {matches.length > 0 && (
+        <ul className="matches" aria-label="Matching neighborhoods">
+          {matches.map((n) => (
+            <li key={n.id}>
+              <button type="button" onClick={() => pick(n.id)}>{n.name} <small>{n.borough}</small></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
-const PICK_INSTEAD = "Pick a neighborhood from the list instead.";
+const PICK_INSTEAD = "Search for a neighborhood instead.";
 
 /** Asks the phone for its location. The browser shows its own permission question. */
 function askPhone(): Promise<Point> {
@@ -140,7 +184,7 @@ export function TripForm({ code, name: knownName, trip, live, onJoined, onCancel
           {locationProblem && <p className="error">{locationProblem}</p>}
         </div>
         <NeighborhoodPicker
-          label="Or pick a neighborhood"
+          label="Or search for a neighborhood"
           value={neighborhood}
           onChange={(id) => {
             setNeighborhood(id);
@@ -148,7 +192,7 @@ export function TripForm({ code, name: knownName, trip, live, onJoined, onCancel
             setLocationProblem(null);
           }}
         />
-        <p className="hint">Your location is where you are right now. Leaving from somewhere else? Pick from the list.</p>
+        <p className="hint">Your location is where you are right now. Leaving from somewhere else? Search for it.</p>
       </fieldset>
       <ModePicker mode={mode} onChange={setMode} legend="How are you getting there?" />
       {error && <p className="error" role="alert">{error}</p>}

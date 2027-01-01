@@ -3,64 +3,89 @@
 import { useState } from "react";
 import { MeetingTime } from "@/components/MeetingTime";
 import { MODE_LABELS } from "@/lib/format";
-import { getNeighborhood } from "@/lib/neighborhoods";
+import { MEETING_SPOTS, getNeighborhood } from "@/lib/neighborhoods";
 import { defaultMeetingTime, fromNewYork } from "@/lib/new-york-time";
-import { getTrip } from "@/lib/travel";
-import { TRIAL_TRIPS, expectedRange, missBy } from "@/lib/trial";
-import { runTrial, type TrialResult } from "./actions";
+import { GROUP_CHECKS, ROUTE_CHECKS } from "@/lib/trial";
+import { checkRoutes, checkShortlist } from "./actions";
 
-export function Trial() {
-  const [meetAt, setMeetAt] = useState("");
+const name = (id: string) => getNeighborhood(id).name;
+
+function Check<T>({ title, about, button, run, labels, show, meetAt }: {
+  title: string;
+  about: string;
+  button: string;
+  run: (meetAt: string) => Promise<{ ok: true; rows: T[] } | { ok: false; message: string }>;
+  labels: string[];
+  show: (row: T) => string;
+  meetAt: string;
+}) {
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<TrialResult | null>(null);
+  const [rows, setRows] = useState<T[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
-  async function run() {
+  async function start() {
     setBusy(true);
+    setProblem(null);
     try {
-      const when = meetAt || defaultMeetingTime();
-      setResult(await runTrial(fromNewYork(when).toISOString()));
+      const answer = await run(fromNewYork(meetAt || defaultMeetingTime()).toISOString());
+      if (answer.ok) setRows(answer.rows);
+      else setProblem(answer.message);
     } catch {
-      setResult({ ok: false, message: "The trial couldn't run. Please try again." });
+      setProblem("The check couldn't run. Please try again.");
     }
     setBusy(false);
   }
 
   return (
+    <section className="stack-small">
+      <h2>{title}</h2>
+      <p className="hint">{about}</p>
+      <button className="button primary" onClick={start} disabled={busy}>{busy ? "Asking Google Maps…" : button}</button>
+      <div role="status">{problem && <p className="error">{problem}</p>}</div>
+      <ul className="people">
+        {labels.map((label, i) => (
+          <li key={label}>
+            <span><strong>{label}</strong>{rows && <small>{show(rows[i])}</small>}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function Trial() {
+  const [meetAt, setMeetAt] = useState("");
+  const groupLookups = GROUP_CHECKS.flat().length * MEETING_SPOTS.length;
+
+  return (
     <>
       <div className="stack-small">
-        <h1>Travel time trial</h1>
-        <p className="lead">Compare Google Maps with the times you expect for trips you know.</p>
-        <p className="hint">Each run uses {TRIAL_TRIPS.length} of the month&rsquo;s 4,950 free lookups. A person in a real event uses 15 or 16.</p>
+        <h1>Checks with Google Maps</h1>
+        <p className="lead">For the team only. Both checks use real lookups from the month&rsquo;s 4,950.</p>
       </div>
       <MeetingTime value={meetAt} onChange={setMeetAt} optional />
-      <button className="button primary" onClick={run} disabled={busy}>
-        {busy ? "Asking Google Maps…" : "Run the trial"}
-      </button>
-      <div role="status">{result && !result.ok && <p className="error">{result.message}</p>}</div>
-      <div>
-        <ul className="people">
-          {TRIAL_TRIPS.map((t, i) => {
-            const real = result?.ok ? result.trips[i] : undefined;
-            const [low, high] = expectedRange(t.expected);
-            const miss = real ? missBy(real.minutes, t.expected) : 0;
-            return (
-              <li key={i}>
-                <i className={`dot ${t.mode}`} aria-hidden="true" />
-                <span>
-                  <strong>{getNeighborhood(t.from).name} to {getNeighborhood(t.to).name}</strong>
-                  <small>
-                    {MODE_LABELS[t.mode]}. You expect {low} to {high} min. Our guess: {getTrip(t.from, t.to, t.mode).minutes}.
-                    {real !== undefined && ` Google Maps: ${real ? `${real.minutes} min` : "no route"}.`}
-                  </small>
-                  {real && (
-                    <small>{miss === 0 ? "Fits what you expect" : `${Math.abs(miss)} min too ${miss > 0 ? "long" : "short"}`}</small>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+      <Check
+        title="Which trains and buses does Google use?"
+        about={`"Subway" shouldn't show any buses, and Jersey City trips should show PATH. Uses ${ROUTE_CHECKS.length} lookups.`}
+        button="Check the routes"
+        run={checkRoutes}
+        meetAt={meetAt}
+        labels={ROUTE_CHECKS.map((t) => `${name(t.from)} to ${name(t.to)}, ${MODE_LABELS[t.mode].toLowerCase()}`)}
+        show={(r) => (r ? `${r.minutes} min: ${r.lines.join(", then ") || "walking only"}` : "No route")}
+      />
+      <Check
+        title="Does the shortlist miss a better spot?"
+        about={`Compares checking 12 spots with checking all ${MEETING_SPOTS.length}. Uses about ${groupLookups} lookups, so run it once.`}
+        button="Check the shortlist"
+        run={checkShortlist}
+        meetAt={meetAt}
+        labels={GROUP_CHECKS.map((g) => g.map((p) => `${name(p.from)} (${MODE_LABELS[p.mode].toLowerCase()})`).join(" + "))}
+        show={(r) =>
+          !r ? "No spot everyone can get to"
+          : r.short === r.full ? `Same winner: ${r.full}`
+          : `12 spots picked ${r.short}. All spots picked ${r.full}. Longest trip differs by ${Math.abs(r.extraMinutes)} min.`
+        }
+      />
     </>
   );
 }

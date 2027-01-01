@@ -15,6 +15,7 @@ export type Stat =
   | "monthly limit reached"
   | "failed: Google"
   | "failed: counter"
+  | "failed: no spot"
   | "failed: other";
 
 /** One list per month, like stats:2027-01, holding "05 links created" and so on. */

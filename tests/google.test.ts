@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { LOOKUPS_PER_PERSON, MONTHLY_LOOKUPS, monthKey, reserve, type Command } from "../lib/allowance.ts";
 import { calculate, type Person } from "../lib/calculate.ts";
-import { buildRequest, readResponse } from "../lib/google.ts";
+import { buildRequest, fetchAllTrips, fetchRoute, readResponse } from "../lib/google.ts";
+import { shortlist } from "../lib/midpoint.ts";
 
 const NOW = new Date("2027-01-05T15:00:00Z");
 const realFetch = globalThis.fetch;
@@ -42,8 +43,8 @@ function fakeGoogle(status = 200) {
 const PAIR: Person[] = [{ from: "soho", mode: "car" }, { from: "chelsea", mode: "subway" }];
 const MEET_AT = new Date("2027-01-08T00:00:00Z");
 
-test("the limit is at least 309 people, inside Google's 5,000 free lookups", () => {
-  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 309);
+test("the limit is at least 412 people, inside Google's 5,000 free lookups", () => {
+  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 412);
   assert.ok(MONTHLY_LOOKUPS < 5000);
 });
 
@@ -91,10 +92,13 @@ test("with room left, Google's times decide and every lookup is counted", async 
   const { db, command } = counter();
   const answer = await calculate(PAIR, MEET_AT, { apiKey: "test", db: command });
   assert.ok(answer.ok);
-  assert.equal(answer.result.spot, "williamsburg");
+  assert.equal(answer.result.spot, shortlist(PAIR)[0]);
   assert.equal(answer.result.trips[0].minutes, 10);
   assert.equal(calls.length, 2);
-  assert.equal(db.used, 30);
+  // 12 spots each, less their own neighborhood if it made the shortlist.
+  const own = PAIR.filter((p) => shortlist(PAIR).some((s) => s === p.from)).length;
+  assert.equal(db.used, 24 - own);
+  assert.equal(calls.reduce((sum, c) => sum + JSON.parse(c).destinations.length, 0), db.used);
 });
 
 test("switched off, it uses sample data and never calls Google", async () => {
@@ -111,6 +115,54 @@ test("requests ask for the right kind of trip and time", () => {
   assert.ok("departureTime" in car && car.departureTime === "2027-01-07T23:30:00.000Z");
   const late = buildRequest("soho", ["midtown"], "car", NOW, NOW);
   assert.ok("departureTime" in late && new Date(late.departureTime) > NOW);
+});
+
+test("subway stays subway only, and rail is added just for New Jersey and Staten Island", async () => {
+  const calls = fakeGoogle();
+  const asked = () =>
+    calls.splice(0).map((c) => {
+      const body = JSON.parse(c);
+      return [body.transitPreferences?.allowedTravelModes.join("+"), body.destinations.length];
+    }).sort();
+  await fetchAllTrips("soho", "soho", "subway", MEET_AT, "k", ["midtown", "jersey-city", "chelsea"]);
+  assert.deepEqual(asked(), [["RAIL", 1], ["SUBWAY", 2]]);
+  await fetchAllTrips("soho", "soho", "subway-bus", MEET_AT, "k", ["midtown", "chelsea"]);
+  assert.deepEqual(asked(), [["SUBWAY+BUS", 2]]);
+  await fetchAllTrips("journal-square", "journal-square", "subway-bus", MEET_AT, "k", ["midtown", "chelsea"]);
+  assert.deepEqual(asked(), [["RAIL+BUS", 2]]);
+  await fetchAllTrips("journal-square", "journal-square", "car", MEET_AT, "k", ["midtown", "jersey-city"]);
+  assert.deepEqual(asked(), [[undefined, 2]]);
+});
+
+test("trips stay matched to their spots when they're asked for in two requests", async () => {
+  globalThis.fetch = (async (_: string, init: RequestInit) =>
+    Response.json(JSON.parse(String(init.body)).destinations.map((d: { waypoint: { location: { latLng: { latitude: number } } } }, i: number) => ({
+      destinationIndex: i, condition: "ROUTE_EXISTS", duration: `${Math.round((d.waypoint.location.latLng.latitude - 40) * 1000) * 60}s`,
+    })))) as typeof fetch;
+  const trips = await fetchAllTrips("soho", "soho", "subway", MEET_AT, "k", ["midtown", "jersey-city", "soho", "chelsea"]);
+  assert.deepEqual(trips.map((t) => t?.minutes ?? null), [755, 720, null, 746]);
+});
+
+test("if nobody can reach the same spot, Google is never asked", async () => {
+  const calls = fakeGoogle();
+  const { db, command } = counter();
+  const people: Person[] = [{ from: "jersey-city", mode: "walk" }, { from: "soho", mode: "walk" }];
+  assert.deepEqual(await calculate(people, MEET_AT, { apiKey: "test", db: command }), { ok: false, problem: "no spot" });
+  assert.equal(calls.length + db.used, 0);
+});
+
+test("the route check names each train or bus", async () => {
+  let sent = { origin: {}, transitPreferences: {} };
+  const line = (nameShort: string, type: string) => ({ transitDetails: { transitLine: { nameShort, vehicle: { type } } } });
+  globalThis.fetch = (async (_: string, init: RequestInit) => {
+    sent = JSON.parse(String(init.body));
+    return Response.json({ routes: [{ duration: "1830s", legs: [{ steps: [{}, line("PATH", "HEAVY_RAIL"), line("L", "SUBWAY")] }] }] });
+  }) as typeof fetch;
+  assert.deepEqual(await fetchRoute("jersey-city", "bushwick", "subway", MEET_AT, "k"), { minutes: 31, lines: ["PATH (HEAVY_RAIL)", "L (SUBWAY)"] });
+  assert.deepEqual(sent.origin, { location: { latLng: { latitude: 40.7196, longitude: -74.0431 } } });
+  assert.deepEqual(sent.transitPreferences, { allowedTravelModes: ["RAIL"] });
+  globalThis.fetch = (async () => Response.json({})) as typeof fetch;
+  assert.equal(await fetchRoute("soho", "midtown", "subway", MEET_AT, "k"), null);
 });
 
 test("a spot with no route is left out", () => {

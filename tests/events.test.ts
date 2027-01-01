@@ -11,7 +11,7 @@ const HOUR = 3_600_000;
 const START = Date.parse("2027-01-04T15:00:00Z");
 let now = START;
 let db = memoryDb(() => now);
-let googleCalls: { origins: unknown }[] = [];
+let googleCalls: { origins: unknown; destinations: unknown[] }[] = [];
 const realFetch = globalThis.fetch;
 const realError = console.error;
 let logs: string[] = [];
@@ -114,9 +114,12 @@ test("two people tapping at once only pays for one calculation", async () => {
     findEventMidpoint(db, code, sam, GOOGLE),
   ]);
   assert.equal(both.filter((b) => b.status === "fulfilled" && b.value.found).length, 1);
-  assert.equal(googleCalls.length, 2);
+  // Two people who picked SoHo, and 14 other spots each. Lookups are what cost money, not requests.
+  const lookups = () => googleCalls.reduce((sum, c) => sum + c.destinations.length, 0);
+  assert.equal(lookups(), 28);
+  assert.equal(await db("GET", monthKey(new Date())), "28");
   assert.equal((await findEventMidpoint(db, code, ana, GOOGLE)).found, false);
-  assert.equal(googleCalls.length, 2);
+  assert.equal(lookups(), 28);
 });
 
 test("finding the midpoint deletes every location and saves no travel times", async () => {

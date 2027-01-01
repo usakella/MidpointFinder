@@ -129,7 +129,7 @@ function WishForm({ saved, disabled, onSend }: {
         <textarea rows={4} maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <p className="hint">
-        Your group sees this. We send it to Claude, an AI, without your name, and it&rsquo;s used to search Google Maps. It&rsquo;s deleted with the event.
+        Your group sees this. We send it without your name to Claude, an AI, which uses it to search Google Maps. We delete it with the event. Claude&rsquo;s maker keeps it for 30 days.
       </p>
       <button className="button primary" disabled={busy || disabled || (wants.length === 0 && !note.trim())}>{busy ? "Sending…" : "Send"}</button>
     </form>

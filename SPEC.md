@@ -56,7 +56,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - Places must come from Google Maps, within a mile of the midpoint, and link to it.
 - Say so when something can't be checked, such as tonight's events, what's trending, or whether food is safe for an allergy.
 - Spend at most $5 a month on AI, then show the three Google Maps buttons instead.
-- Send the AI what people wrote and the midpoint, never names or starting points.
+- Send the AI what people wrote and the midpoint, never names or starting points. Our copy is deleted with the event. Anthropic, which makes Claude, keeps requests for 30 days, and the form says so.
 
 ## Later versions, not now
 Accounts, saved preferences, recalculating or adding people after the midpoint is shown, comparing cost, and suggesting when to walk instead of taking the subway, or the other way round.

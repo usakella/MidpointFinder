@@ -63,6 +63,9 @@ export const removePerson = (code: string, id: string) =>
   send<{ event: EventView }>(`${at(code)}/remove`, code, { id });
 export const findMidpoint = (code: string) =>
   send<{ event: EventView; times: Times | null }>(`${at(code)}/midpoint`, code, {});
+export const claimPerson = (code: string, id: string) =>
+  send<{ event: EventView; member: Member }>(`${at(code)}/claim`, code, { id });
+export const getTimes = (code: string) => send<Times>(`${at(code)}/times`, code, {});
 export const sendFeedback = (code: string, fair: boolean) => send<object>(`${at(code)}/feedback`, code, { fair });
 export const sendWish = (code: string, wish: { wants: string[]; note: string }) => send<EventView>(`${at(code)}/wish`, code, wish);
 export const getIdeas = (code: string, change?: string) => send<EventView>(`${at(code)}/ideas`, code, { change });

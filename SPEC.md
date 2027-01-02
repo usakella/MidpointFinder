@@ -10,8 +10,8 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 4. Each person, including the organizer, adds their name, says where they are starting from, and says whether they are coming by subway, subway + bus, car/Uber, or walking. Subway includes the PATH train. For the starting point they can share their phone's location or search for any neighborhood in the area. Search is always offered, so nobody has to share a location. The organizer can also add a friend who can't open the link.
 5. While people join, everyone sees how many have joined, such as "3 of 5".
 6. The organizer can find the midpoint once they have added their own trip and at least one other person has joined. Once everyone has joined, anyone in the group can. The app asks "Is everyone's info right?" first and says how many people will be counted.
-7. Everyone sees the midpoint, why it was chosen, and each person's neighborhood and way of travelling. The person who found it also sees everyone's travel time and distance, rounded to 5 minutes and half a mile. Everyone gets a button that opens their own route in Google Maps.
-8. The event locks. Nobody can join, leave or change their trip.
+7. Everyone sees the midpoint, why it was chosen, and each person's neighborhood and way of travelling. Everyone in the group also sees each person's travel time and distance, rounded to 5 minutes and half a mile. Everyone gets a button that opens their own route in Google Maps.
+8. The event locks. Nobody can join, leave or change their trip. The link can still be shared, and a friend the organizer added can open it, tap their own name, and take part from their phone.
 9. Everyone sees "What are you looking to do in this area?" with "Grab drinks", "Eat at a restaurant" and "Do an activity". Each opens a Google Maps search at the midpoint. When group ideas are switched on, they replace these buttons, which stay as the backup.
 10. Everyone is asked "Does this spot feel fair?"
 11. To start over, people tap "Find new midpoint" in the navigation bar.
@@ -41,7 +41,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## Travel times and the monthly limit
 - Travel times come from Google Maps for subway, subway + bus, car and walking, planned around the meeting time.
-- Never pay for lookups. Stop at 4,950 a month, which is about 290 to 310 people and stays inside Google's free allowance.
+- Never pay for lookups. Stop at 4,950 a month, which is about 240 people if everyone opens the result and stays inside Google's free allowance.
 - Don't save travel times, because Google doesn't allow it.
 - After that, say "We've reached this month's limit for calculating midpoints. Please try again next month."
 - If we can't tell how much of the limit is left, don't look anything up.

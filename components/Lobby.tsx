@@ -6,7 +6,9 @@ import type { EventView, Member, PersonView, Times } from "@/lib/event-types";
 import { MODE_LABELS } from "@/lib/format";
 import { getNeighborhood } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
+import { Claim } from "./Claim";
 import { Badge } from "./Lines";
+import { ShareLink } from "./ShareLink";
 import { AddSomeoneForm, TripForm } from "./TripForm";
 
 function startLabel(p: PersonView): string {
@@ -61,7 +63,14 @@ export function Lobby({ event, live, onChange, onTimes }: {
         <p>Meeting {formatMeetingTime(event.meetAt)}</p>
       </div>
 
-      {you?.organizer && <ShareLink code={event.code} />}
+      <Claim event={event} onChange={onChange} />
+
+      {you && (
+        <ShareLink
+          code={event.code}
+          hint={`Anyone with this link can join and see names and neighborhoods.${you.organizer ? " Keep using this browser, because it’s how we know you’re the organizer." : ""}`}
+        />
+      )}
 
       <section className="stack-small" aria-labelledby="joined">
         <h2 id="joined" aria-live="polite">{joined} of {size} joined</h2>
@@ -150,42 +159,5 @@ export function Lobby({ event, live, onChange, onTimes }: {
         </div>
       )}
     </div>
-  );
-}
-
-function ShareLink({ code }: { code: string }) {
-  const [status, setStatus] = useState("");
-  const link = `${window.location.origin}/e/${code}`;
-  const canShare = typeof navigator.share === "function";
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(link);
-      setStatus("Link copied. ");
-    } catch {
-      setStatus("Couldn't copy. Press and hold the link to copy it. ");
-    }
-  }
-
-  async function share() {
-    try {
-      await navigator.share({ title: "Help find a fair place to meet", url: link });
-    } catch {
-      // They closed the share menu.
-    }
-  }
-
-  return (
-    <section className="stack-small" aria-label="Share link">
-      <div className="share">
-        <code>{link}</code>
-        <button className="button" onClick={copy}>Copy</button>
-      </div>
-      {canShare && <button className="button" onClick={share}>Send to your friends</button>}
-      <p className="hint" role="status">
-        {status}Anyone with this link can join and see names and neighborhoods. Keep using this
-        browser, because it&rsquo;s how we know you&rsquo;re the organizer.
-      </p>
-    </section>
   );
 }

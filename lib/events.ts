@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { LIMIT_MESSAGE, type Command } from "./allowance.ts";
-import { MAX_DAYS_AHEAD, calculate, type Person } from "./calculate.ts";
+import { MAX_DAYS_AHEAD, calculate, tripsTo, type Person } from "./calculate.ts";
 import { WANTS, type EventView, type IdeasView, type Member, type Times } from "./event-types.ts";
 import { NEIGHBORHOODS, type NeighborhoodId } from "./neighborhoods.ts";
 import { findIdeas, type Keys } from "./ideas-ai.ts";
@@ -183,6 +183,7 @@ function toView(event: Stored, id: string | null, now: number, ideas: IdeasView 
       neighborhood: p.neighborhood,
       mode: p.mode,
       start: !p.sharedAt ? "picked" : now < locationDeletedAt(p.sharedAt, event.fullAt) ? "phone" : "expired",
+      unclaimed: !Object.hasOwn(event.tokens, p.id),
     })),
     result: event.result,
     ideas,
@@ -309,6 +310,20 @@ export async function joinEvent(
   return { member: newMember, isNew, sharedLocation: Boolean(input.point) };
 }
 
+/** Lets a friend take over the place the organizer added for them, even after the midpoint is found. */
+export async function claimPerson(db: Command, code: string, member: Member | null, id: unknown): Promise<Member> {
+  const event = await load(db, code);
+  if (identify(event, member)) throw new EventError(409, "You're already in this group on this phone.");
+  const person = event.people.find((p) => p.id === id);
+  if (!person) throw new EventError(404, "That person isn't in this group any more.");
+  const claimed: Member = { id: person.id, token: newSecret(24) };
+  // The database only saves the first one, so two phones can't both be the same person.
+  if ((await db("HSETNX", eventKey(code), `token:${person.id}`, fingerprint(claimed.token))) !== 1) {
+    throw new EventError(409, `Someone is already using this link as ${person.name}.`);
+  }
+  return claimed;
+}
+
 /** People can remove themselves. The organizer can remove anyone. */
 export async function removePerson(db: Command, code: string, member: Member | null, id: unknown) {
   const event = await load(db, code);
@@ -368,6 +383,32 @@ export async function findEventMidpoint(
   } finally {
     await db("DEL", lockKey(code));
   }
+}
+
+/** How many times one person can load the times for an event. Each one uses lookups. */
+export const MAX_TIMES_VIEWS = 5;
+
+const NO_TIMES = "We can't show travel times right now. Your route button still works.";
+
+/** Everyone's times to the midpoint, looked up again for this person. Nothing is saved. */
+export async function lookUpTimes(db: Command, code: string, member: Member | null, google: { apiKey: string | null } | null): Promise<Times> {
+  const event = await load(db, code);
+  const me = identify(event, member);
+  const { result } = event;
+  if (!me || !result?.counted.includes(me)) throw new EventError(403, "Only people in this group can see travel times.");
+  if (Number(await db("HINCRBY", eventKey(code), `views:${me}`, 1)) > MAX_TIMES_VIEWS) throw new EventError(429, NO_TIMES);
+
+  // Phone locations are gone by now, so this measures from the middle of each neighborhood.
+  const people = event.people.filter((p) => result.counted.includes(p.id));
+  const trips = await tripsTo(
+    people.map((p) => ({ from: p.neighborhood, mode: p.mode })),
+    people.findIndex((p) => p.id === me),
+    result.spot,
+    fromNewYork(event.meetAt),
+    google && { ...google, db },
+  );
+  if (!trips) throw new EventError(503, NO_TIMES);
+  return { reason: result.reason, trips: trips.flatMap((t, i) => (t ? [{ id: people[i].id, ...t }] : [])) };
 }
 
 /** Counts each person's answer once. True if it's their first. */

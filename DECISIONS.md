@@ -1,6 +1,6 @@
 # Decisions
 
-What we chose for each version of Midpoint Finder, why, and what we gave up. Older choices stay here after they change, so the reasons aren't lost.
+What we chose for each version of Midpoint Finder, why, and what we gave up. Older choices stay here after they change, so the reasons aren't lost. Terms like shortlist and lookup are explained in [GLOSSARY.md](GLOSSARY.md).
 
 ## How the app got here
 
@@ -140,7 +140,7 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 
 ## 13. Stop before the free limit so it never costs money
 
-*Updated 2027-01-01: each person usually takes 16 lookups, or 17 if they pick Subway, so the limit covers about 290 to 310 people. Close groups take more, because we check walking too. See decisions 25, 30 and 40.*
+*Updated 2027-01-01: each person usually takes 16 lookups, or 17 if they pick Subway, and showing the times to everyone takes a few more. The limit covers about 240 people. Close groups take more, because we check walking too. See decisions 19, 25, 30 and 40.*
 
 - **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot besides their own neighborhood. Checking more spots lowers the number of people, never raises the cost.
 - **Why:** Google's free allowance for car trips in traffic is 5,000 a month. Counting every way of travelling against that one number is simple and leaves a margin. If the counter can't be reached, we refuse, so a fault can't lead to a bill.
@@ -189,13 +189,18 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 - **What we give up:** If the organizer clears their browser or switches phones, they lose their controls. Anyone the link is forwarded to can join and see names and neighborhoods.
 - **What would change our mind:** Organizers getting locked out, or people wanting to reuse the same group.
 
-## 19. Show travel times once, to the person who finds the midpoint
+## 19. Show travel times to the whole group, without saving them
 
-- **Choice (2026-12-31):** Travel times go only to the phone that asked for them and are never saved. Everyone else sees the midpoint, the reason, and a button for their own route.
-- **Why:** As we read Google's rules, its travel times can't be stored. The route button gives each person live directions for free.
-- **Alternatives:** Look the times up again for every friend, which uses more of the free limit and could show different numbers.
-- **What we give up:** Friends can't compare everyone's times on their own phones, and a refresh loses them.
-- **What would change our mind:** Friends not trusting a midpoint because they can't see the numbers.
+*Changed 2027-01-01. At first, only the person who found the midpoint saw them.*
+
+- **Choice (2027-01-01):** When someone in the group opens the result, their phone asks for everyone's times to the midpoint. The times disappear when they leave the page.
+- **Why:** Seeing the numbers is what makes the midpoint feel fair, so everyone should be able to. As we read Google's rules, its times can't be saved, so we look them up again instead of passing on a saved copy.
+- **Alternatives:** Show them only to the person who finds the midpoint, which was the first version and costs nothing extra. Or push the same numbers to every open page at once, which costs nothing extra but misses anyone who opens the link later.
+- **What we give up:**
+  - More lookups: one per person in the group each time someone opens the result, plus one or two more in some cases. For four people on the subway, that's about 15 on top of 68. The month now covers about 240 people, down from about 290.
+  - Times can differ a little between phones. Traffic changes, and shared locations have been deleted, so later lookups start from the middle of the neighborhood.
+- **Limits:** Each person can load them 5 times per event. They stop being shown when 500 lookups are left in the month, so those can go to new midpoints.
+- **What would change our mind:** Reaching the monthly limit, or the differences confusing people.
 
 ## 20. Let the database delete locations
 
@@ -397,5 +402,14 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 - **Choice (2027-01-01):** After the midpoint is found, check the bus for anyone who picked Subway. If it would save 5 minutes or more, show a tip under their trip with the time by subway + bus.
 - **Why:** Some close neighborhoods, like Bushwick and Bed-Stuy, or Chelsea and Hell's Kitchen, are awkward to travel between by subway alone.
 - **Alternatives:** Count the bus while choosing the midpoint. That could find a closer spot, but it goes against what the person picked and uses many more lookups.
-- **What we give up:** One more lookup for each subway rider. The midpoint doesn't change, so a group might still meet somewhere chosen for the train. Only the person who finds the midpoint sees the tips, because Google's times can't be saved (decision 19). If the check fails or the month's limit is reached, the result appears without tips.
-- **What would change our mind:** The bus rarely being quicker in real groups, or friends missing the tip because they weren't the one who tapped.
+- **What we give up:** One more lookup for each subway rider. The midpoint doesn't change, so a group might still meet somewhere chosen for the train. The person who finds the midpoint sees everyone's tips. Everyone else sees only their own, to save lookups. If the check fails or the month's limit is reached, the result appears without tips.
+- **What would change our mind:** The bus rarely being quicker in real groups.
+
+## 41. Let people share the link at any point, and take over their own name
+
+- **Choice (2027-01-01):** Everyone in the group sees the link, before and after the midpoint is found. If the organizer added a friend, that friend can open the link and tap "I'm Sam" to take part from their own phone.
+- **Why:** When the organizer added everyone, only the organizer could answer, vote or ask for changes. That defeats the point of asking the whole group.
+- **Alternatives:** Let anyone with the link take part without saying who they are, which is easier but makes votes meaningless. Or a separate link for each friend, which is safer but means more to send.
+- **What we give up:** Anyone with the link can tap a name that isn't theirs, and it can't be undone after the midpoint is found. Each name only works once, and nobody can take over the organizer or a friend who joined from their own phone.
+- **What stays the same:** Someone who wasn't counted can look at the result, but can't join in. Adding them would change the midpoint.
+- **What would change our mind:** People tapping the wrong name, or groups often wanting to add someone late.

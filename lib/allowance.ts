@@ -14,6 +14,9 @@ export const LOOKUPS_PER_PERSON = SPOTS_CHECKED;
  */
 export const MONTHLY_LOOKUPS = 4950;
 
+/** Showing times to the rest of a group stops this far short of the limit, so what's left can find new midpoints. */
+export const KEPT_FOR_MIDPOINTS = 500;
+
 export const LIMIT_MESSAGE =
   "We've reached this month's limit for calculating midpoints. Please try again next month.";
 

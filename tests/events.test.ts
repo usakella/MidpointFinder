@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { LIMIT_MESSAGE, MONTHLY_LOOKUPS, monthKey } from "../lib/allowance.ts";
+import { KEPT_FOR_MIDPOINTS, LIMIT_MESSAGE, MONTHLY_LOOKUPS, monthKey } from "../lib/allowance.ts";
 import type { Member } from "../lib/event-types.ts";
-import { answerFairness, createEvent, findEventMidpoint, joinEvent, removePerson, viewEvent } from "../lib/events.ts";
+import { MAX_TIMES_VIEWS, answerFairness, claimPerson, createEvent, findEventMidpoint, joinEvent, lookUpTimes, removePerson, viewEvent } from "../lib/events.ts";
 import { memoryDb } from "../lib/memory-db.ts";
 import { toNewYork } from "../lib/new-york-time.ts";
 import { count, statsKey } from "../lib/stats.ts";
@@ -251,6 +251,68 @@ test("bad details are turned away", async () => {
     await fails(join(code, null, bad), 400);
   }
   await fails(viewEvent(db, "../../etc", null, now), 404);
+});
+
+test("a friend the organizer added can take over their name, before or after the midpoint, but only one phone can", async () => {
+  for (const found of [false, true]) {
+    const { code, member: ana } = await make(2);
+    await join(code, ana, { name: "Ana" });
+    await join(code, ana, { name: "Mo", forSomeoneElse: true });
+    if (found) await findEventMidpoint(db, code, ana, null);
+    const mo = (await viewEvent(db, code, null, now)).people.find((p) => p.name === "Mo")!;
+    assert.equal(mo.unclaimed, true);
+    const both = await Promise.allSettled([claimPerson(db, code, null, mo.id), claimPerson(db, code, null, mo.id)]);
+    const [phone] = both.flatMap((b) => (b.status === "fulfilled" ? [b.value] : []));
+    assert.equal(both.filter((b) => b.status === "fulfilled").length, 1);
+    const view = await viewEvent(db, code, phone, now);
+    assert.equal(view.you?.id, mo.id);
+    assert.ok(view.people.every((p) => !p.unclaimed));
+    if (found) assert.equal(await answerFairness(db, code, phone), true);
+  }
+});
+
+test("nobody can take over the organizer, a friend with their own phone, or a second name", async () => {
+  const { code, member: ana } = await make(3);
+  await join(code, ana, { name: "Ana" });
+  const { member: sam } = await join(code, null);
+  await join(code, ana, { name: "Mo", forSomeoneElse: true });
+  const mo = (await viewEvent(db, code, ana, now)).people.find((p) => p.name === "Mo")!;
+  await fails(claimPerson(db, code, null, "organizer"), 409);
+  await fails(claimPerson(db, code, null, sam!.id), 409);
+  await fails(claimPerson(db, code, sam, mo.id), 409);
+  await fails(claimPerson(db, code, null, "nobody"), 404);
+  await fails(claimPerson(db, code, null, undefined), 404);
+});
+
+test("everyone in the group can load the times, and they're never saved", async () => {
+  const { code, member: ana } = await make(2);
+  await join(code, ana, { name: "Ana", point: HOME });
+  const { member: sam } = await join(code, null, { neighborhood: "astoria" });
+  await fails(lookUpTimes(db, code, sam, GOOGLE), 403);
+  await findEventMidpoint(db, code, ana, GOOGLE);
+  const before = Number(await db("GET", monthKey(new Date())));
+  googleCalls = [];
+  const times = await lookUpTimes(db, code, sam, GOOGLE);
+  assert.equal(times.trips.length, 2);
+  // One lookup each, plus the bus for Sam, and all of them counted.
+  const used = googleCalls.reduce((sum, c) => sum + c.destinations.length, 0);
+  assert.ok(used <= 3, `${used} lookups`);
+  assert.equal(Number(await db("GET", monthKey(new Date()))) - before, used);
+  assert.doesNotMatch(JSON.stringify(googleCalls), LEAK);
+  assert.doesNotMatch(JSON.stringify(await db("HGETALL", `event:${code}`)), /"minutes"|"miles"|about \d/);
+  await fails(lookUpTimes(db, code, null, GOOGLE), 403);
+});
+
+test("loading times stops after a few tries, and before it uses up what midpoints need", async () => {
+  const { code, member: ana } = await make(2);
+  await join(code, ana);
+  await join(code, null, { neighborhood: "astoria" });
+  await findEventMidpoint(db, code, ana, null);
+  await db("SET", monthKey(new Date()), MONTHLY_LOOKUPS - KEPT_FOR_MIDPOINTS);
+  await fails(lookUpTimes(db, code, ana, GOOGLE), 503);
+  assert.equal(googleCalls.length, 0);
+  for (let i = 1; i < MAX_TIMES_VIEWS; i++) await lookUpTimes(db, code, ana, null);
+  await fails(lookUpTimes(db, code, ana, null), 429);
 });
 
 test("each person's fairness answer counts once", async () => {

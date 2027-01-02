@@ -5,6 +5,7 @@ A website that finds a fair place for a group of friends to meet in New York Cit
 Friends join from a shared link, and the app picks the fairest neighborhood using Google Maps travel times.
 
 - [SPEC.md](SPEC.md): what we're building
+- [GLOSSARY.md](GLOSSARY.md): what our terms mean, such as shortlist and lookup
 - [DECISIONS.md](DECISIONS.md): what we chose for each version, and the tradeoffs
 
 ## Run it on your computer

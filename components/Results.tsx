@@ -2,21 +2,25 @@
 
 import { useState } from "react";
 import { sendFeedback } from "@/lib/client";
-import type { EventView, Times } from "@/lib/event-types";
+import type { EventView, Member, Times } from "@/lib/event-types";
 import { MODE_LABELS, formatMiles, formatMinutes } from "@/lib/format";
 import { getNeighborhood } from "@/lib/neighborhoods";
 import { formatMeetingTime } from "@/lib/new-york-time";
 import { SEARCHES, routeLink, searchLink } from "@/lib/places";
+import { Claim } from "./Claim";
 import { Ideas } from "./Ideas";
 import { Badge, Lines } from "./Lines";
+import { ShareLink } from "./ShareLink";
 
-export function Results({ event, result, times, live, onChange }: {
+export function Results({ event, result, times, noTimes, live, onChange }: {
   event: EventView;
   result: NonNullable<EventView["result"]>;
-  /** Only for the person who found the midpoint, until they leave the page. */
+  /** Null until they arrive, and for people who aren't in the group. */
   times: Times | null;
+  /** Why there are no times to show. */
+  noTimes: string | null;
   live: boolean;
-  onChange: (event: EventView) => void;
+  onChange: (event: EventView, member?: Member | null) => void;
 }) {
   const spot = getNeighborhood(result.spot).name;
   const people = event.people.filter((p) => result.counted.includes(p.id));
@@ -52,6 +56,7 @@ export function Results({ event, result, times, live, onChange }: {
         <p>{formatMeetingTime(event.meetAt)}</p>
         <Lines count={people.length} />
       </section>
+      <Claim event={event} onChange={onChange} />
       <p className="lead">{times?.reason ?? result.reason}</p>
       {me && (
         <a className="button primary" href={routeLink(result.spot, tripOf(me.id)?.onFoot ? "walk" : me.mode)} target="_blank" rel="noopener noreferrer">
@@ -83,17 +88,26 @@ export function Results({ event, result, times, live, onChange }: {
             );
           })}
         </ul>
-        <p className="hint">
+        <p className="hint" role="status">
           {times ? (
             <>
-              Only you can see these times, and they disappear when you leave this page.{" "}
+              We don&rsquo;t save these times.{" "}
               {live ? <>They&rsquo;re from <span translate="no">Google Maps</span>, rounded to 5 minutes and half a mile.</> : "They're made-up sample times."}
+              {people.some((p) => p.start !== "picked") &&
+                " Times can differ a little between phones, because shared locations are deleted once the midpoint is found."}
             </>
+          ) : me ? (
+            noTimes ?? "Getting everyone’s travel times…"
           ) : (
-            `${result.foundBy} found this midpoint. Travel times were shown once and aren't saved.`
+            "Only people in this group can see travel times."
           )}
         </p>
       </section>
+
+      <ShareLink
+        code={event.code}
+        hint={`Send this to your group${event.ideas ? " so everyone can see the plan and say what they’re up for" : " so everyone can see the plan"}. Anyone with it can see names and neighborhoods.`}
+      />
 
       {event.ideas ? (
         <Ideas event={event} ideas={event.ideas} me={me?.id ?? null} onChange={onChange} fallback={searches} />

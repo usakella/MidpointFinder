@@ -9,6 +9,8 @@ export type PersonView = {
   mode: Mode;
   /** picked: chose from the list. phone: shared a location. expired: shared one, since deleted. */
   start: "picked" | "phone" | "expired";
+  /** The organizer added them, and nobody has opened the link and said "that's me" yet. */
+  unclaimed: boolean;
 };
 
 export type EventView = {
@@ -48,5 +50,5 @@ export type IdeasView = {
 /** Saved on the phone. Proves which person in the event this is. */
 export type Member = { id: string; token: string };
 
-/** Shown only to the person who found the midpoint, and never saved. */
+/** Shown until someone leaves the page, and never saved. Everyone's phone asks for its own. */
 export type Times = { reason: string; trips: ({ id: string } & Trip)[] };

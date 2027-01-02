@@ -34,7 +34,7 @@ These go in Vercel under Settings, then Environment Variables. Never put them in
 | `AI_MODEL` | Optional. `claude-opus-5-6` if empty. Also works with `claude-sonnet-5-6` and `claude-haiku-5-5` |
 | `LIVE_TRAVEL_TIMES` | Set to `on` to use Google in the app. Anything else uses sample data |
 
-`/trial` shows which trains and buses Google uses, where friends who start close together would meet, and whether checking 15 spots misses a better one. It is hidden on the public site.
+`/trial` shows which trains and buses Google uses, where friends who start close together would meet, and whether checking 16 spots misses a better one. It is hidden on the public site.
 
 ## See how it's doing
 

@@ -39,7 +39,7 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 
 ## 2. Use a fixed list of meeting spots, not the point in the middle of the map
 
-*Updated 2026-12-31 and 2027-01-01: now 32 spots (decision 24), plus the neighborhoods around a close group (decision 30).*
+*Updated 2026-12-31 and 2027-01-01: now 34 spots (decision 24), plus the neighborhoods around a close group (decision 30).*
 
 - **Choice:** Compare a fixed list of named neighborhoods and pick the fairest. The first version had 15, and Union Square made it 16.
 - **Why:** The geographic middle of a group can land in the East River or far from a subway. A named neighborhood is somewhere people can actually meet, and we can explain why it won.
@@ -138,9 +138,9 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 - **What would change our mind:** The trial showing poor subway times, or the monthly limit being too small for the pilot.
 - **How friends see the result:** See decision 19.
 
-## 13. Stop at 330 people a month so it never costs money
+## 13. Stop before the free limit so it never costs money
 
-*Updated 2027-01-01: each person usually takes 15 lookups, so the limit covers about 330 people. Close groups take a few more, because we check walking too. See decisions 25 and 30.*
+*Updated 2027-01-01: each person usually takes 16 lookups, or 17 if they pick Subway, so the limit covers about 290 to 310 people. Close groups take more, because we check walking too. See decisions 25, 30 and 40.*
 
 - **Choice (2026-12-30):** Count every lookup before making it, and refuse once 4,950 are used in a month. Each person takes 15, one per meeting spot besides their own neighborhood. Checking more spots lowers the number of people, never raises the cost.
 - **Why:** Google's free allowance for car trips in traffic is 5,000 a month. Counting every way of travelling against that one number is simple and leaves a margin. If the counter can't be reached, we refuse, so a fault can't lead to a bill.
@@ -231,22 +231,24 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 - **What we give up:** We can't rerun the exact group. Turning a "no" into an eval case still means asking the person about it.
 - **What would change our mind:** Too many "no" answers that we can't explain from the patterns.
 
-## 24. Let people start anywhere, and meet in 32 places
+## 24. Let people start anywhere, and meet in 34 places
 
-*Updated 2027-01-01: Cobble Hill and Greenpoint became meeting spots, making 32. It costs nothing, because each group still checks 15.*
+*Updated 2027-01-01: Cobble Hill, Greenpoint, Bowery and Dutch Kills became meeting spots, making 34. More spots means more competition for each group's shortlist, so we now check 16. See decision 25.*
 
 *Updated 2027-01-01: friends who start close together can also meet in the neighborhoods around them. See decision 30.*
 
-- **Choice (2026-12-31):** Separate where people can start (317 places: the 32 meeting spots and 285 more, mostly from the city's own list) from where they can meet (30 spots across the five boroughs and Jersey City). People search by typing.
+- **Choice (2026-12-31):** Separate where people can start (319 places: the 34 meeting spots and 285 more, mostly from the city's own list) from where they can meet (30 spots across the five boroughs and Jersey City). People search by typing.
 - **Why:** With only 16 mostly Manhattan spots, two friends in Queens could be sent to Manhattan.
 - **Alternatives:** Google's address search, which is more exact but adds another Google limit and asks for a home address. Or only adding Bushwick and Jersey City, which still leaves most of the city out.
-- **What we give up:** A neighborhood is less exact than an address, especially in big ones. The 32 spots are our own picks, and some areas have no spot nearby.
+- **What we give up:** A neighborhood is less exact than an address, especially in big ones. The 34 spots are our own picks, and some areas have no spot nearby.
 - **What would change our mind:** Groups saying the spot is fair but they'd never go there, or asking for the same missing area.
 
-## 25. Check 15 of the 32 spots for each group
+## 25. Check 16 of the 34 spots for each group
+
+*Updated 2027-01-01: 16, was 15. Adding four spots pushed the West Village off the shortlist for a real group where Google had shown it was best. In the simulation, the extra spots still give better results overall, and a 16th place helps a little more. We give up about 20 people a month. The notes below are from the move to 15.*
 
 - **Choice (changed 2027-01-01, was 12):** Use rough distance estimates to choose the 15 quickest-looking spots, then let Google's times decide between them.
-- **Why:** Checking all of them would cover about 155 people a month for free. Checking 15 covers about 330.
+- **Why:** Checking all 30 would cover about 165 people a month for free. Checking 15 covers about 330.
 - **What changed our mind:** With real Google times, 12 spots found the best one in 4 of 5 groups. For Forest Hills by car, Harlem and Hoboken, it missed the West Village and made the longest trip 12 minutes longer. Our estimate had made long car trips too slow.
 - **Alternatives:** Keep 12 and only fix the car estimate, which still missed that spot. Or spread the 12 spots further apart, which barely helped in the simulation.
 - **What we give up:** About 80 people a month compared with 12, and a better spot can still be missed. The simulation in evals/RESULTS.md estimates how often.
@@ -297,7 +299,7 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
   1. Run the fairness rule from decision 3.
   2. If its winner breaks that limit, run the rule again on only the spots that don't.
   3. Take that second winner if its gap is 15 minutes or less (or no bigger than the first winner's), and its longest trip is at most 5 minutes longer. Otherwise keep the first.
-  4. If everyone starts within 2 miles of each other, also consider their own neighborhoods and the ones around them, not just the 32 usual spots. For spots within a mile of someone taking a train or bus, check walking too, and use the quicker way.
+  4. If everyone starts within 2 miles of each other, also consider their own neighborhoods and the ones around them, not just the 34 usual spots. For spots within a mile of someone taking a train or bus, check walking too, and use the quicker way.
 - **Why:** Two friends taking the subway from Kips Bay and Midtown were sent to Union Square, with trips of about 10 and 15 minutes. It was fair on paper, but it's south of both of them. They could have met in or between their own neighborhoods.
 - **How common it was:** In a simulation of 2,000 made-up close groups, 73% to 77% were sent out of their way. Now it's under 1%. The longest trip got shorter for about 87% of them, and was never more than 5 minutes longer. This uses our rough estimates, not Google's times.
 - **Alternatives:**
@@ -307,12 +309,12 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
   - Check walking for everyone. That could double the lookups for groups it would rarely help.
 - **What we give up:**
   - Some in-between neighborhoods are quiet, with fewer places to go.
-  - Close groups use more of the free limit. Kips Bay and Midtown use 42 lookups, up from 28.
+  - Close groups use more of the free limit. Kips Bay and Midtown use 44 lookups to find the spot, up from 28.
   - A trip can be up to 5 minutes longer than the quickest spot we found.
   - The rule is harder to explain, and 2 miles, 1 mile and 5 minutes are our own numbers.
 - **Side effect:** Steps 1 to 3 apply to every group, so a few that start farther apart change too. By our estimates, Bushwick and Jackson Heights now meet in Long Island City, not Kips Bay.
 - **How we'll test it:** The 18 fairness cases only contain minutes, so they can't test this. We added 11 close groups. A person names the spots that make sense before seeing the app's answer.
-- **What the first answers showed (2027-01-01):** With Google's times, the app agreed on all 3 groups that count: East Village and West Village (Union Square), Upper East and Upper West Side (Midtown), and Williamsburg and Greenpoint (Williamsburg). Kips Bay and Midtown now get Murray Hill, but that pair led to the rule. Six groups still need a Google check. With our estimates alone, the app agreed on only 2 of 9, so Google's times matter a lot for close groups. All the answers come from one person.
+- **What the first answers showed (2027-01-01):** With Google's times, the app agreed on all 3 groups that count: East Village and West Village (Union Square), Upper East and Upper West Side (Midtown), and Williamsburg and Greenpoint (Williamsburg). Kips Bay and Midtown now get Murray Hill, but that pair led to the rule. Six groups still need a Google check. With our estimates alone, the app agreed on only 2 of 9, so Google's times matter a lot for close groups. Two answers named places we didn't have, Bowery and Dutch Kills, so we added them. Those two cases are now an easier test. All the answers come from one person.
 - **What would change our mind:** Groups sent somewhere with nothing to do, or Google's times often disagreeing with our estimates.
 
 ## 31. Let anyone find the midpoint once everyone has joined
@@ -392,8 +394,8 @@ What we chose for each version of Midpoint Finder, why, and what we gave up. Old
 
 ## 40. Tell people when the bus would be quicker
 
-- **Choice (proposed 2027-01-01, not built):** After the midpoint is found, check the bus for anyone who picked Subway. If it would save real time, say so next to their subway time.
-- **Why:** Some close neighborhoods, like Bushwick and Bed-Stuy, or Chelsea and Hell's Kitchen, have no direct train between them.
+- **Choice (2027-01-01):** After the midpoint is found, check the bus for anyone who picked Subway. If it would save 5 minutes or more, show a tip under their trip with the time by subway + bus.
+- **Why:** Some close neighborhoods, like Bushwick and Bed-Stuy, or Chelsea and Hell's Kitchen, are awkward to travel between by subway alone.
 - **Alternatives:** Count the bus while choosing the midpoint. That could find a closer spot, but it goes against what the person picked and uses many more lookups.
-- **What we give up:** One more lookup for each subway rider. The midpoint itself doesn't change, so a group might still meet somewhere chosen for the train.
-- **What would change our mind:** The bus rarely being quicker in real groups.
+- **What we give up:** One more lookup for each subway rider. The midpoint doesn't change, so a group might still meet somewhere chosen for the train. Only the person who finds the midpoint sees the tips, because Google's times can't be saved (decision 19). If the check fails or the month's limit is reached, the result appears without tips.
+- **What would change our mind:** The bus rarely being quicker in real groups, or friends missing the tip because they weren't the one who tapped.

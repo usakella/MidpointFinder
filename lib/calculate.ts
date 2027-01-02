@@ -3,7 +3,7 @@ import { fetchAllTrips, fetchTrips, lookupsFor } from "./google.ts";
 import { explain, findMidpoint, sampleTrips, shortlist, walkableSpots, type Traveler, type TripTable } from "./midpoint.ts";
 import type { SpotId } from "./neighborhoods.ts";
 import type { Point } from "./start.ts";
-import { quicker, type Trip } from "./travel.ts";
+import { addBusTip, getTrip, quicker, type Trip } from "./travel.ts";
 
 /** `from` is the nearest neighborhood. `exact` is where the phone was, if they shared it. */
 export type Person = Traveler & { exact?: Point };
@@ -24,7 +24,7 @@ export const MAX_DAYS_AHEAD = 90;
 
 const startOf = (p: Person) => p.exact ?? p.from;
 
-/** Every lookup this group will use: one per spot, plus walking times if they start close together. */
+/** What finding the spot uses: one lookup per spot, plus walking times if they start close together. The bus tip is counted separately. */
 export function lookupsNeeded(people: Person[], spots = shortlist(people)): number {
   return people.reduce((sum, p) => sum + lookupsFor(startOf(p), spots) + lookupsFor(startOf(p), walkableSpots(p, people, spots)), 0);
 }
@@ -37,7 +37,9 @@ export async function calculate(
 ): Promise<Answer> {
   const spots = shortlist(people);
   if (spots.length === 0) return { ok: false, problem: "no spot" };
-  if (!google) return answer(people, spots, sampleTrips(people, spots));
+  if (!google) {
+    return withTips(answer(people, spots, sampleTrips(people, spots)), people, async (p, spot) => getTrip(p.from, spot, "subway-bus"));
+  }
   const { apiKey, db } = google;
   if (!apiKey) return problem("google", "The Google key isn't set up.");
 
@@ -58,10 +60,36 @@ export async function calculate(
         return spots.map((spot, column) => quicker(rides[column], walks[walkTo.indexOf(spot)] ?? null));
       }),
     );
-    return answer(people, spots, table);
+    return await withTips(answer(people, spots, table), people, async (p, spot) => {
+      const start = startOf(p);
+      const needed = lookupsFor(start, [spot]);
+      if (needed === 0 || !(await reserve(needed, db))) return null;
+      return (await fetchAllTrips(start, p.from, "subway-bus", meetAt, apiKey, [spot]))[0];
+    });
   } catch (error) {
     return problem("google", error);
   }
+}
+
+/**
+ * Tells people who picked Subway if the bus would be quicker to the spot we chose. It never
+ * changes the spot, and if it can't be checked, the result is shown without it.
+ */
+async function withTips(found: Answer, people: Person[], byBus: (p: Person, spot: SpotId) => Promise<Trip | null>): Promise<Answer> {
+  if (!found.ok) return found;
+  const { spot, trips } = found.result;
+  const tipped = await Promise.all(
+    trips.map(async (trip, i) => {
+      if (people[i].mode !== "subway" || trip.onFoot) return trip;
+      try {
+        return addBusTip(trip, await byBus(people[i], spot));
+      } catch {
+        console.error("Couldn't check the bus.");
+        return trip;
+      }
+    }),
+  );
+  return { ok: true, result: { ...found.result, trips: tipped } };
 }
 
 /** The log gets our own short messages, which never include a location. */

@@ -114,12 +114,12 @@ test("two people tapping at once only pays for one calculation", async () => {
     findEventMidpoint(db, code, sam, GOOGLE),
   ]);
   assert.equal(both.filter((b) => b.status === "fulfilled" && b.value.found).length, 1);
-  // 15 spots each, less Sam's own neighborhood and Ana's. Lookups are what cost money, not requests.
+  // 16 spots each, less their own neighborhoods, plus a bus check each. Lookups are what cost money, not requests.
   const lookups = () => googleCalls.reduce((sum, c) => sum + c.destinations.length, 0);
-  assert.equal(lookups(), 28);
-  assert.equal(await db("GET", monthKey(new Date())), "28");
+  assert.equal(lookups(), 32);
+  assert.equal(await db("GET", monthKey(new Date())), "32");
   assert.equal((await findEventMidpoint(db, code, ana, GOOGLE)).found, false);
-  assert.equal(lookups(), 28);
+  assert.equal(lookups(), 32);
 });
 
 test("finding the midpoint deletes every location and saves no travel times", async () => {
@@ -135,13 +135,13 @@ test("finding the midpoint deletes every location and saves no travel times", as
   assert.doesNotMatch(saved, LEAK);
 });
 
-test("a phone location is used for the calculation and costs 15 lookups, a picked one 14", async () => {
+test("a phone location is used for the calculation and costs one more lookup than a picked one", async () => {
   const { code, member: ana } = await make(2);
   await join(code, ana, { point: HOME });
   await join(code, null, { neighborhood: "astoria" });
   await findEventMidpoint(db, code, ana, GOOGLE);
   assert.match(JSON.stringify(googleCalls.map((c) => c.origins)), /40\.743/);
-  assert.equal(await db("GET", monthKey(new Date())), "29");
+  assert.equal(await db("GET", monthKey(new Date())), "33");
 });
 
 test("locations are deleted 2 hours after everyone has joined", async () => {

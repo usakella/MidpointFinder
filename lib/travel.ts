@@ -7,8 +7,9 @@ import { getNeighborhood, type Borough, type NeighborhoodId } from "./neighborho
  */
 
 export type Mode = "subway" | "subway-bus" | "car" | "walk";
-/** `onFoot` is set when someone who picked a train or bus would get there sooner by walking. */
-export type Trip = { minutes: number; miles: number; onFoot?: true };
+/** `onFoot` is set when someone who picked a train or bus would get there sooner by walking.
+ * `withBus` is the minutes with buses too, set when someone who picked Subway would save real time. */
+export type Trip = { minutes: number; miles: number; onFoot?: true; withBus?: number };
 export const MODES: Mode[] = ["subway", "subway-bus", "car", "walk"];
 
 /** Getting around inside one neighborhood. */
@@ -35,6 +36,12 @@ export function quicker(ride: Trip | null, walk: Trip | null): Trip | null {
   if (!walk || (ride && ride.minutes <= walk.minutes)) return ride;
   return { ...walk, onFoot: true };
 }
+
+/** Only mention the bus if it saves at least this many minutes. */
+export const BUS_TIP_MINUTES = 5;
+
+export const addBusTip = (trip: Trip, withBus: Trip | null): Trip =>
+  withBus && trip.minutes - withBus.minutes >= BUS_TIP_MINUTES ? { ...trip, withBus: withBus.minutes } : trip;
 
 /** Null when there's no sensible way to make the trip, like walking across the Hudson. */
 export function getTrip(from: NeighborhoodId, to: NeighborhoodId, mode: Mode): Trip | null {

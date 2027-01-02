@@ -12,7 +12,7 @@ export type TripTable = (Trip | null)[][];
 export type Winner = Fairest<SpotId> & { insteadOf?: SpotId };
 
 /** How many spots we ask Google about for each group. More spots means fewer groups a month. */
-export const SPOTS_CHECKED = 15;
+export const SPOTS_CHECKED = 16;
 /** A close group: everyone starts within this many miles of each other. */
 export const CLOSE_MILES = 2;
 /** In a close group, spots this near are also checked on foot for people taking a train or bus. */

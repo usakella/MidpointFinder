@@ -77,6 +77,7 @@ export function Results({ event, result, times, live, onChange }: {
                     {getNeighborhood(p.neighborhood).name}, {trip?.onFoot ? "quicker on foot" : MODE_LABELS[p.mode].toLowerCase()}
                     {trip && `, ${formatMiles(trip.miles)}`}
                   </p>
+                  {trip?.withBus !== undefined && <p className="tip">Tip: subway + bus would take {formatMinutes(trip.withBus)}.</p>}
                 </div>
               </li>
             );

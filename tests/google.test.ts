@@ -43,8 +43,8 @@ function fakeGoogle(status = 200) {
 const PAIR: Person[] = [{ from: "soho", mode: "car" }, { from: "upper-west-side", mode: "subway" }];
 const MEET_AT = new Date("2027-01-08T00:00:00Z");
 
-test("the limit is at least 330 people, inside Google's 5,000 free lookups", () => {
-  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 330);
+test("the limit is about 309 people, inside Google's 5,000 free lookups", () => {
+  assert.equal(Math.floor(MONTHLY_LOOKUPS / LOOKUPS_PER_PERSON), 309);
   assert.ok(MONTHLY_LOOKUPS < 5000);
 });
 
@@ -94,10 +94,11 @@ test("with room left, Google's times decide and every lookup is counted", async 
   assert.ok(answer.ok);
   assert.equal(answer.result.spot, shortlist(PAIR)[0]);
   assert.equal(answer.result.trips[0].minutes, 10);
-  assert.equal(calls.length, 2);
-  // 15 spots each, less their own neighborhood if it made the shortlist.
+  // One request each, and one more to check the bus for the person who picked Subway.
+  assert.equal(calls.length, 3);
+  // 16 spots each, less their own neighborhood if it made the shortlist.
   const own = PAIR.filter((p) => shortlist(PAIR).some((s) => s === p.from)).length;
-  assert.equal(db.used, 30 - own);
+  assert.equal(db.used, 32 - own + 1);
   assert.equal(calls.reduce((sum, c) => sum + JSON.parse(c).destinations.length, 0), db.used);
 });
 
@@ -120,6 +121,38 @@ test("a close group also gets walking times, every one is counted, and the quick
   assert.equal(calls.reduce((sum, c) => sum + c.destinations.length, 0), db.used);
   assert.equal(db.used, lookupsNeeded(people));
   assert.ok(db.used <= 45, `${db.used} lookups`);
+});
+
+test("the bus is only mentioned when it saves at least 5 minutes, and never breaks the result", async () => {
+  const people: Person[] = [{ from: "bushwick", mode: "subway" }, { from: "harlem", mode: "subway-bus" }];
+  const run = async (busMinutes: number, busStatus = 200, used = 0) => {
+    let busCalls = 0;
+    globalThis.fetch = (async (_: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      const tip = body.destinations.length === 1 && body.transitPreferences?.allowedTravelModes.includes("BUS");
+      if (tip) busCalls++;
+      const seconds = tip ? busMinutes * 60 : 1800;
+      return Response.json(
+        body.destinations.map((_: unknown, i: number) => ({ destinationIndex: i, condition: "ROUTE_EXISTS", duration: `${seconds}s` })),
+        { status: tip ? busStatus : 200 },
+      );
+    }) as typeof fetch;
+    const { db, command } = counter(used);
+    const answer = await calculate(people, MEET_AT, { apiKey: "test", db: command });
+    assert.ok(answer.ok);
+    return { trips: answer.result.trips, busCalls, used: db.used };
+  };
+  const finding = lookupsNeeded(people);
+  const quick = await run(25);
+  // Only the person who picked Subway gets the check, and it's counted.
+  assert.deepEqual(quick.trips.map((t) => t.withBus), [25, undefined]);
+  assert.deepEqual([quick.busCalls, quick.used], [1, finding + 1]);
+  assert.equal((await run(26)).trips[0].withBus, undefined);
+  console.error = () => {};
+  assert.equal((await run(25, 500)).trips[0].withBus, undefined);
+  // At the monthly limit, the midpoint is still shown but the bus isn't checked.
+  const full = await run(25, 200, MONTHLY_LOOKUPS - finding);
+  assert.deepEqual([full.trips[0].withBus, full.busCalls, full.used], [undefined, 0, MONTHLY_LOOKUPS]);
 });
 
 test("switched off, it uses sample data and never calls Google", async () => {

@@ -18,7 +18,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## What makes a midpoint fair
 - Compare trips by travel time only. Distance is shown for information and never affects the choice. (Changed 2026-12-30. The first version also offered "distance only".)
-- Compare a list of 32 possible meeting spots across the five boroughs and Jersey City. For each group, check 15 spots, chosen by rough estimate. People can start anywhere, not just at a meeting spot.
+- Compare a list of 34 possible meeting spots across the five boroughs and Jersey City. For each group, check 16 spots, chosen by rough estimate. People can start anywhere, not just at a meeting spot.
 - If everyone starts within 2 miles of each other, also consider their own neighborhoods and the ones around them. For spots within a mile of someone taking the subway or bus, use the walking time if it's quicker.
 - The ideal is a spot that is quick and equally far for everyone. When there isn't one, balance speed and fairness, and serve the majority. (Changed 2026-12-30, after talking to people and testing 18 example cases.)
 - Start with the spot where the longest trip is as short as possible. If tied, take the lowest total travel time.
@@ -27,6 +27,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 - In groups of 5 or more, don't switch to a more even spot if it makes the trip longer for more than half the group.
 - Use common sense: nobody should travel farther than the distance between the two people who start farthest apart. If the winner breaks this, take the fairest spot that doesn't, as long as its gap is 15 minutes or less and its longest trip is at most 5 minutes longer. (Added 2027-01-01, after friends in Kips Bay and Midtown were both sent to Union Square.)
 - Show one plain sentence explaining why the spot won.
+- Once the spot is chosen, check the bus for anyone who picked Subway. If it would save 5 minutes or more, show a tip. It never changes the spot.
 
 ## Privacy
 - Friends in the same event can see each other's names, neighborhoods and ways of travelling. Anyone with the link can too.
@@ -40,7 +41,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## Travel times and the monthly limit
 - Travel times come from Google Maps for subway, subway + bus, car and walking, planned around the meeting time.
-- Never pay for lookups. Stop at 4,950 a month, which is about 330 people and stays inside Google's free allowance.
+- Never pay for lookups. Stop at 4,950 a month, which is about 290 to 310 people and stays inside Google's free allowance.
 - Don't save travel times, because Google doesn't allow it.
 - After that, say "We've reached this month's limit for calculating midpoints. Please try again next month."
 - If we can't tell how much of the limit is left, don't look anything up.

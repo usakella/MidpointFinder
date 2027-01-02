@@ -78,12 +78,12 @@ export function Trial() {
       />
       <Check
         title="Do friends who start close together meet nearby?"
-        about={`Compares the app's picks with the answers saved in our evals. Uses ${closeLookups} lookups.`}
+        about={`Compares the app's picks with the answers saved in our evals. Uses about ${closeLookups + CLOSE_CHECKS.flat().length} lookups.`}
         button="Check close groups"
         run={checkClose}
         meetAt={meetAt}
         labels={CLOSE_CHECKS.map((g) => g.map((p) => name(p.from)).join(" + "))}
-        show={(r) => `${r.spot}: ${r.trips.map((t) => `${t.minutes} min${t.onFoot ? " on foot" : ""}`).join(" and ")}. ${r.reason}`}
+        show={(r) => `${r.spot}: ${r.trips.map((t) => `${t.minutes} min${t.onFoot ? " on foot" : ""}${t.withBus !== undefined ? ` (${t.withBus} with the bus)` : ""}`).join(" and ")}. ${r.reason}`}
       />
       <Check
         title="Does the shortlist miss a better spot?"

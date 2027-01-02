@@ -50,8 +50,8 @@ Everyone takes the subway. Google's times decide in the real app, so that column
 | C1 | Kips Bay + Midtown | Part of Kips Bay or Midtown | Murray Hill (agree) | Murray Hill (agree) |
 | C2 | East Village + West Village | Union Square | Union Square (agree) | Greenwich Village (**disagree**) |
 | C3 | Upper East Side + Upper West Side | Midtown | Midtown (agree) | Upper West Side (**disagree**) |
-| C4 | SoHo + Lower East Side | Bowery, or one of their own | Not checked yet | Nolita (**disagree**) |
-| C5 | Astoria + Long Island City | Dutch Kills | Not checked yet | Long Island City (**disagree**) |
+| C4 | SoHo + Lower East Side | Bowery, or one of their own | Not checked yet | Bowery (agree) |
+| C5 | Astoria + Long Island City | Dutch Kills | Not checked yet | Dutch Kills (agree) |
 | C6 | Williamsburg + Greenpoint | Williamsburg or Greenpoint | Williamsburg (agree) | Williamsburg (agree) |
 | C7 | Park Slope + Downtown Brooklyn | Carroll Gardens or Cobble Hill | Not checked yet | Boerum Hill (**disagree**) |
 | C8 | Bushwick + Bed-Stuy | Williamsburg | Not checked yet | Bushwick (**disagree**) |
@@ -59,14 +59,14 @@ Everyone takes the subway. Google's times decide in the real app, so that column
 | C10 | Jersey City + Hoboken | No opinion | Newport | Newport |
 | C11 | Kips Bay + East Village + Chelsea | Union Square | Not checked yet | Union Square (agree) |
 
-Leaving out C1, which led to this rule, and C10: with Google 3 of 3, with estimates 2 of 9.
+Leaving out C1, which led to this rule, and C10: with Google 3 of 3, with estimates 4 of 9.
 
-A simulation with 2,000 made-up groups of 2 to 5 who all start within 2 miles of each other, checking 15 spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the 32 usual spots.
+A simulation with 2,000 made-up groups of 2 to 5 who all start within 2 miles of each other, checking 16 spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the 34 usual spots.
 
 | Times off by | Out of the way, before | Out of the way, now | Longest trip got shorter | Got longer | Most added |
 |---|---|---|---|---|---|
-| 25% | 73.5% | 0.5% | 86.8% | 0.5% | 2 min |
-| 40% | 76.7% | 0.5% | 86.3% | 1.8% | 5 min |
+| 25% | 73.6% | 0.3% | 86.2% | 0.9% | 4 min |
+| 40% | 76.8% | 0.5% | 85.3% | 2.4% | 4 min |
 
 ## Are our rough estimates right?
 
@@ -93,9 +93,9 @@ A simulation with 2,000 made-up groups of 2 to 5. It assumes each person's trips
 
 | Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |
 |---|---|---|---|---|
-| 8 | 618 | 25% | 90% | 3% |
-| 8 | 618 | 40% | 78% | 10% |
-| 12 | 412 | 25% | 95% | 1% |
-| 12 | 412 | 40% | 87% | 6% |
+| 12 | 412 | 25% | 95% | 2% |
+| 12 | 412 | 40% | 85% | 8% |
 | 15 | 330 | 25% | 97% | 1% |
-| 15 | 330 | 40% | 90% | 4% |
+| 15 | 330 | 40% | 89% | 5% |
+| 16 | 309 | 25% | 97% | 1% |
+| 16 | 309 | 40% | 91% | 5% |

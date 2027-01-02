@@ -224,7 +224,7 @@ const lines = [
   "",
   "| Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |",
   "|---|---|---|---|---|",
-  ...[8, 12, 15].flatMap((size) =>
+  ...[12, 15, 16].flatMap((size) =>
     [0.25, 0.4].map((error) => `| ${size} | ${Math.floor(4950 / size)} | ${error * 100}% | ${shortlistMisses(size, error).join(" | ")} |`),
   ),
   "",

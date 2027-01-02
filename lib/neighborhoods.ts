@@ -41,6 +41,8 @@ export const MEETING_SPOTS = [
   { id: "park-slope", name: "Park Slope", lat: 40.671, lng: -73.983, borough: "Brooklyn" },
   { id: "cobble-hill", name: "Cobble Hill", lat: 40.6879, lng: -73.9986, borough: "Brooklyn" },
   { id: "greenpoint", name: "Greenpoint", lat: 40.7302, lng: -73.9542, borough: "Brooklyn" },
+  { id: "bowery", name: "Bowery", lat: 40.7203, lng: -73.9939, borough: "Manhattan" },
+  { id: "dutch-kills", name: "Dutch Kills", lat: 40.7529, lng: -73.932, borough: "Queens", aka: "39 Av" },
   { id: "bay-ridge", name: "Bay Ridge", lat: 40.6297, lng: -74.0255, borough: "Brooklyn" },
   { id: "astoria", name: "Astoria", lat: 40.7668, lng: -73.9215, borough: "Queens" },
   { id: "jackson-heights", name: "Jackson Heights", lat: 40.7466, lng: -73.8913, borough: "Queens" },

@@ -78,7 +78,7 @@ export function Trial() {
       />
       <Check
         title="Do friends who start close together meet nearby?"
-        about={`Decide which spots make sense to you first, then see what the app picks. Uses ${closeLookups} lookups.`}
+        about={`Compares the app's picks with the answers saved in our evals. Uses ${closeLookups} lookups.`}
         button="Check close groups"
         run={checkClose}
         meetAt={meetAt}

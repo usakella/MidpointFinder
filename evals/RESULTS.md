@@ -43,28 +43,30 @@ Every answer comes from one person.
 
 ## Do close groups get a sensible spot?
 
-Everyone takes the subway. This uses our rough estimates, because Google's times can't be saved. The private check page runs some of these with Google.
+Everyone takes the subway. Google's times decide in the real app, so that column matters most. The estimates show what the app would pick without Google.
 
-| Case | Group | Spots that make sense | App picks | Result |
+| Case | Group | Person said | App with Google | App with estimates |
 |---|---|---|---|---|
-| C1 | Kips Bay + Midtown | Kips Bay, Midtown, Midtown South, Murray Hill | Murray Hill | Agree |
-| C2 | East Village + West Village | Waiting for an answer | Hidden until then | |
-| C3 | Upper East Side + Upper West Side | Waiting for an answer | Hidden until then | |
-| C4 | SoHo + Lower East Side | Waiting for an answer | Hidden until then | |
-| C5 | Astoria + Long Island City | Waiting for an answer | Hidden until then | |
-| C6 | Williamsburg + Greenpoint | Waiting for an answer | Hidden until then | |
-| C7 | Park Slope + Downtown Brooklyn | Waiting for an answer | Hidden until then | |
-| C8 | Bushwick + Bed-Stuy | Waiting for an answer | Hidden until then | |
-| C9 | Chelsea + Hell's Kitchen | Waiting for an answer | Hidden until then | |
-| C10 | Jersey City + Hoboken | Waiting for an answer | Hidden until then | |
-| C11 | Kips Bay + East Village + Chelsea | Waiting for an answer | Hidden until then | |
+| C1 | Kips Bay + Midtown | Part of Kips Bay or Midtown | Murray Hill (agree) | Murray Hill (agree) |
+| C2 | East Village + West Village | Union Square | Union Square (agree) | Greenwich Village (**disagree**) |
+| C3 | Upper East Side + Upper West Side | Midtown | Midtown (agree) | Upper West Side (**disagree**) |
+| C4 | SoHo + Lower East Side | Bowery, or one of their own | Not checked yet | Nolita (**disagree**) |
+| C5 | Astoria + Long Island City | Dutch Kills | Not checked yet | Long Island City (**disagree**) |
+| C6 | Williamsburg + Greenpoint | Williamsburg or Greenpoint | Williamsburg (agree) | Williamsburg (agree) |
+| C7 | Park Slope + Downtown Brooklyn | Carroll Gardens or Cobble Hill | Not checked yet | Boerum Hill (**disagree**) |
+| C8 | Bushwick + Bed-Stuy | Williamsburg | Not checked yet | Bushwick (**disagree**) |
+| C9 | Chelsea + Hell's Kitchen | Midtown South | Not checked yet | Hudson Yards (**disagree**) |
+| C10 | Jersey City + Hoboken | No opinion | Newport | Newport |
+| C11 | Kips Bay + East Village + Chelsea | Union Square | Not checked yet | Union Square (agree) |
 
-A simulation with 2,000 made-up groups of 2 to 5 who all start within 2 miles of each other, checking 15 spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the 30 usual spots.
+Leaving out C1, which led to this rule, and C10: with Google 3 of 3, with estimates 2 of 9.
+
+A simulation with 2,000 made-up groups of 2 to 5 who all start within 2 miles of each other, checking 15 spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the 32 usual spots.
 
 | Times off by | Out of the way, before | Out of the way, now | Longest trip got shorter | Got longer | Most added |
 |---|---|---|---|---|---|
-| 25% | 73.3% | 0.5% | 87.9% | 1.1% | 4 min |
-| 40% | 77.3% | 0.6% | 86.6% | 2.4% | 5 min |
+| 25% | 73.5% | 0.5% | 86.8% | 0.5% | 2 min |
+| 40% | 76.7% | 0.5% | 86.3% | 1.8% | 5 min |
 
 ## Are our rough estimates right?
 
@@ -91,9 +93,9 @@ A simulation with 2,000 made-up groups of 2 to 5. It assumes each person's trips
 
 | Spots checked | People a month | Times off by | Longest trip no longer | Over 5 min longer |
 |---|---|---|---|---|
-| 8 | 618 | 25% | 91% | 3% |
-| 8 | 618 | 40% | 80% | 11% |
+| 8 | 618 | 25% | 90% | 3% |
+| 8 | 618 | 40% | 78% | 10% |
 | 12 | 412 | 25% | 95% | 1% |
-| 12 | 412 | 40% | 88% | 6% |
-| 15 | 330 | 25% | 98% | 1% |
-| 15 | 330 | 40% | 91% | 4% |
+| 12 | 412 | 40% | 87% | 6% |
+| 15 | 330 | 25% | 97% | 1% |
+| 15 | 330 | 40% | 90% | 4% |

@@ -62,16 +62,25 @@ const round2 = cases.filter((c) => c.set === "round 2");
 const round3 = cases.filter((c) => c.set === "round 3");
 const current = RULES[0];
 
-/** Groups who start close together. `accept` is null until a person has said which spots make sense. */
-type CloseGroup = { id: string; from: string[]; accept: string[] | null; why: string };
+/**
+ * Groups who start close together, all by subway. `said` is the person's answer, given before seeing the app's.
+ * `accept` is the spots on our list that match it, or null for no opinion. `google` is the spot that won with
+ * Google's real times on the private check page. Only the name is kept, because the times can't be saved.
+ */
+type CloseGroup = { id: string; from: string[]; accept: string[] | null; said: string; google: string | null; why: string };
 const closeGroups: CloseGroup[] = JSON.parse(readFileSync(new URL("./close-groups.json", import.meta.url), "utf8"));
+const estimated = (c: CloseGroup) => findMidpoint(c.from.map((from) => ({ from, mode: "subway" })))!.spot;
 
-function closeGroupRow({ id, from, accept }: CloseGroup): string {
-  const group = from.map((f) => getNeighborhood(f).name).join(" + ");
-  // Don't show the app's answer before a person has given theirs, so it can't sway them.
-  if (!accept) return `| ${id} | ${group} | Waiting for an answer | Hidden until then | |`;
-  const spot = findMidpoint(from.map((f) => ({ from: f, mode: "subway" })))!.spot;
-  return `| ${id} | ${group} | ${accept.map((a) => getNeighborhood(a).name).join(", ")} | ${getNeighborhood(spot).name} | ${accept.includes(spot) ? "Agree" : "**Disagree**"} |`;
+function closeGroupRow(c: CloseGroup): string {
+  const show = (spot: string | null) =>
+    !spot ? "Not checked yet" : `${getNeighborhood(spot).name}${!c.accept ? "" : c.accept.includes(spot) ? " (agree)" : " (**disagree**)"}`;
+  return `| ${c.id} | ${c.from.map((f) => getNeighborhood(f).name).join(" + ")} | ${c.said} | ${show(c.google)} | ${show(estimated(c))} |`;
+}
+
+function closeGroupScore(spot: (c: CloseGroup) => string | null): string {
+  // C1 led to the rule, so it can't test it.
+  const judged = closeGroups.filter((c) => c.id !== "C1" && c.accept && spot(c));
+  return `${judged.filter((c) => c.accept!.includes(spot(c)!)).length} of ${judged.length}`;
 }
 
 /** Made-up close groups: how often is everyone sent out of their way, before and after the common sense rule? */
@@ -97,7 +106,7 @@ function outOfTheWay(error: number, groups = 2000) {
       row.map((t, j) => (t && all[j] !== people[i].from ? { ...t, minutes: Math.max(3, Math.round(t.minutes * (1 + error * (random() * 2 - 1)))) } : t)),
     );
     const pick = (spots: string[]) => spots.map((spot) => all.indexOf(spot));
-    // Before: only the 30 usual spots, and only the fairness rule.
+    // Before: only the usual spots, and only the fairness rule.
     const old = pickFairest(
       pick(usual).map((i) => ({ spot: all[i], trips: real.map((row) => row[i]) }))
         .filter((o): o is Option<string> => (o.trips as (Trip | null)[]).every(Boolean)),
@@ -179,13 +188,15 @@ const lines = [
   "",
   "## Do close groups get a sensible spot?",
   "",
-  "Everyone takes the subway. This uses our rough estimates, because Google's times can't be saved. The private check page runs some of these with Google.",
+  "Everyone takes the subway. Google's times decide in the real app, so that column matters most. The estimates show what the app would pick without Google.",
   "",
-  "| Case | Group | Spots that make sense | App picks | Result |",
+  "| Case | Group | Person said | App with Google | App with estimates |",
   "|---|---|---|---|---|",
   ...closeGroups.map(closeGroupRow),
   "",
-  `A simulation with 2,000 made-up groups of 2 to 5 who all start within ${CLOSE_MILES} miles of each other, checking ${SPOTS_CHECKED} spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the 30 usual spots.`,
+  `Leaving out C1, which led to this rule, and C10: with Google ${closeGroupScore((c) => c.google)}, with estimates ${closeGroupScore(estimated)}.`,
+  "",
+  `A simulation with 2,000 made-up groups of 2 to 5 who all start within ${CLOSE_MILES} miles of each other, checking ${SPOTS_CHECKED} spots. "Out of the way" means someone travels farther than the group is from each other. "Before" is the fairness rule alone, with only the ${MEETING_SPOTS.length} usual spots.`,
   "",
   "| Times off by | Out of the way, before | Out of the way, now | Longest trip got shorter | Got longer | Most added |",
   "|---|---|---|---|---|---|",

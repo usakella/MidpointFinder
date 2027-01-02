@@ -18,7 +18,7 @@ Friends in big cities like New York live in different neighborhoods, so someone 
 
 ## What makes a midpoint fair
 - Compare trips by travel time only. Distance is shown for information and never affects the choice. (Changed 2026-12-30. The first version also offered "distance only".)
-- Compare a list of 30 possible meeting spots across the five boroughs and Jersey City. For each group, check 15 spots, chosen by rough estimate. People can start anywhere, not just at a meeting spot.
+- Compare a list of 32 possible meeting spots across the five boroughs and Jersey City. For each group, check 15 spots, chosen by rough estimate. People can start anywhere, not just at a meeting spot.
 - If everyone starts within 2 miles of each other, also consider their own neighborhoods and the ones around them. For spots within a mile of someone taking the subway or bus, use the walking time if it's quicker.
 - The ideal is a spot that is quick and equally far for everyone. When there isn't one, balance speed and fairness, and serve the majority. (Changed 2026-12-30, after talking to people and testing 18 example cases.)
 - Start with the spot where the longest trip is as short as possible. If tied, take the lowest total travel time.

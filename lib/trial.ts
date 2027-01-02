@@ -35,13 +35,14 @@ export const ROUTE_CHECKS: KnownTrip[] = [
   { from: "fordham", to: "harlem", mode: "subway" },
 ];
 
-/** Friends who start close together. Shows whether Google's real times still give a spot near them. */
+/** Close groups not yet checked with Google. The first five were run on 2027-01-01 and are in evals/close-groups.json. */
 export const CLOSE_CHECKS: Traveler[][] = [
-  [{ from: "kips-bay", mode: "subway" }, { from: "midtown", mode: "subway" }],
-  [{ from: "east-village", mode: "subway" }, { from: "west-village", mode: "subway" }],
-  [{ from: "upper-east-side", mode: "subway" }, { from: "upper-west-side", mode: "subway" }],
-  [{ from: "williamsburg", mode: "subway" }, { from: "greenpoint", mode: "subway" }],
-  [{ from: "jersey-city", mode: "subway" }, { from: "hoboken", mode: "subway" }],
+  [{ from: "soho", mode: "subway" }, { from: "lower-east-side", mode: "subway" }],
+  [{ from: "astoria", mode: "subway" }, { from: "long-island-city", mode: "subway" }],
+  [{ from: "park-slope", mode: "subway" }, { from: "downtown-brooklyn", mode: "subway" }],
+  [{ from: "bushwick", mode: "subway" }, { from: "bed-stuy", mode: "subway" }],
+  [{ from: "chelsea", mode: "subway" }, { from: "hells-kitchen", mode: "subway" }],
+  [{ from: "kips-bay", mode: "subway" }, { from: "east-village", mode: "subway" }, { from: "chelsea", mode: "subway" }],
 ];
 
 /**
